@@ -3,9 +3,9 @@ title: "03_isoform_analysis"
 format: html
 ---
 
-## Isoform-level analysis (built on the week 6 DEXSeq exercise)
+## Isoform-level analysis
 
-### Settings: our group's objects (from 01_load_data.qmd)
+### Settings: our group's objects 
 
 Reads the files saved by `01_load_data.qmd`. If a column
 below is wrong, the error message will list the columns that do exist.
@@ -104,7 +104,7 @@ runIsoformAnalysis <- function(d) {
   isoCounts <- isoCounts[multiIso, ]; txInfo <- txInfo[multiIso, ]
   cat(name, ":", nrow(isoCounts), "isoforms in", length(unique(txInfo$gene_id)), "genes tested\n")
 
-  ## ---- QC: isoform-level PCA (condition vs donor) ---------------------------
+  ## QC: isoform-level PCA (condition vs donor) 
   vsd <- varianceStabilizingTransformation(DESeqDataSetFromMatrix(isoCounts, meta, design = ~ 1), blind = TRUE)
   p <- plotPCA(vsd, intgroup = if (hasCov) c("condition", "cov") else "condition",
                returnData = TRUE)
@@ -117,7 +117,7 @@ runIsoformAnalysis <- function(d) {
   print(pcaPlot)
   ggsave(file.path(outDir, paste0(name, "_isoform_PCA.png")), pcaPlot, width = 6, height = 5, bg = "white")
 
-  ## ---- DEXSeq (as in the exercise, confounder in both models) ---------------
+  ## DEXSeq 
   covTerm  <- if (hasCov) " + cov:exon" else ""
   fullF    <- as.formula(paste0("~ sample + exon + condition:exon", covTerm))
   reducedF <- as.formula(paste0("~ sample + exon", covTerm))
@@ -142,7 +142,7 @@ runIsoformAnalysis <- function(d) {
   sigIso <- dexseqResult[!is.na(dexseqResult$padj) & dexseqResult$padj < alpha, ]
   cat("Significant isoforms:", nrow(sigIso), " genes:", length(unique(sigIso$groupID)), "\n")
 
-  ## ---- Isoform fraction (IF) and dIF ---------------------------------------
+  ## Isoform fraction (IF) and dIF
   geneTot <- rowsum(isoCounts, txInfo$gene_id)[txInfo$gene_id, ]
   IF <- isoCounts / geneTot
   if (d$paired) {   # mean over donors of the within-donor difference
@@ -161,7 +161,7 @@ runIsoformAnalysis <- function(d) {
     left_join(isoInfo %>% distinct(gene_id, .keep_all = TRUE) %>% dplyr::select(gene_id, gene_name),
               by = "gene_id")
 
-  ## ---- Isoform switches ----------------------------------------------------
+  ## Isoform switches
   # gene with a switching isoform AND another isoform moving the opposite way
   switches <- isoRes %>% group_by(gene_id) %>%
     filter(any(switching), any(dIF > dIFcutoff), any(dIF < -dIFcutoff)) %>%
@@ -199,12 +199,12 @@ runIsoformAnalysis <- function(d) {
     ggsave(file.path(outDir, paste0(name, "_top_switches.png")), topPlot, width = 9, height = 6, bg = "white")
   }
 
-  ## ---- Gene-level summary (exercise code) ----------------------------------
+  ## Gene-level summary (code from exercise)
   dexseqResultGene <- isoRes %>% filter(!is.na(stat)) %>%
     group_by(gene_id) %>% slice_min(order_by = pvalue, n = 1, with_ties = FALSE) %>%
     ungroup() %>% mutate(padj = p.adjust(pvalue, method = "fdr"))
 
-  ## ---- Gene-level DESeq2 with the same design, then compare (exercise code) --
+  ## Gene-level DESeq2 with the same design, then compare (exercise code) --
   geneCounts <- geneCounts[rowSums(geneCounts >= 10) >= 3, ]
   dds <- DESeqDataSetFromMatrix(geneCounts, meta,
                                 design = if (hasCov) ~ cov + condition else ~ condition)
