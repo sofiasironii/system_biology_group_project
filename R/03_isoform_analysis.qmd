@@ -5,10 +5,9 @@ format: html
 
 ## Isoform-level analysis
 
-### Settings: our group's objects 
+### Settings: our group's objects
 
-Reads the files saved by `01_load_data.qmd`. If a column
-below is wrong, the error message will list the columns that do exist.
+Reads the files saved by `01_load_data.qmd`. If a column below is wrong, the error message will list the columns that do exist.
 
 ```{r settings}
 library(DEXSeq)
@@ -24,15 +23,15 @@ dir.create(outDir, showWarnings = FALSE, recursive = TRUE)
 
 # Files saved by 01_load_data.qmd (same paths as in that script)
 inVitro <- list(name = "GSE135188",
-                counts = readRDS("Data/raw/data_in_vitro_iso.rds"),
-                meta   = readRDS("Data/raw/metadata_in_vitro.rds"),
+                counts = readRDS("../Data/raw/data_in_vitro_iso.rds"),
+                meta   = readRDS("../Data/raw/metadata_in_vitro.rds"),
                 conditionCol = "treatment",     # air / CS
                 covariate = "donor",            # same donor in both conditions
                 paired = TRUE)
 
 inVivo  <- list(name = "GSE130967",
-                counts = readRDS("Data/raw/data_in_vivo_iso.rds"),
-                meta   = readRDS("Data/raw/metadata_in_vivo.rds"),
+                counts = readRDS("../Data/raw/data_in_vivo_iso.rds"),
+                meta   = readRDS("../Data/raw/metadata_in_vivo.rds"),
                 conditionCol = "smoking",       # nonsmoker / smoker
                 covariate = "sex",
                 paired = FALSE)
