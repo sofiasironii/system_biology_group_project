@@ -127,7 +127,11 @@ Determining the most significant genes:
 res_ordered = results[order(results$padj), ]
 head(res_ordered, 10)
 
-res_sig = results[!is.na(results$padj) & results$padj < 0.05, ]
+res_sig = results[
+  !is.na(results$padj) &
+  results$padj < 0.05 &
+  abs(results$log2FoldChange) > 1,
+]
 dim(res_sig)
 ```
 
@@ -145,19 +149,22 @@ plotMA(results,
 ```
 
 ```{r}
-plot(results$log2FoldChange, 
+plot(results$log2FoldChange,
      -log10(results$padj),
      pch = 20,
-     col = ifelse(results$padj < 0.05 & results$log2FoldChange > 0, "deeppink4",
-                  
-                  ifelse(results$padj < 0.05 & results$log2FoldChange < 0, 
-                         "cadetblue", "khaki2")),
+     col = ifelse(!is.na(results$padj) &
+                    results$padj < 0.05 &
+                    results$log2FoldChange > 1, "deeppink4",
+                  ifelse(!is.na(results$padj) &
+                           results$padj < 0.05 &
+                           results$log2FoldChange < -1, "cadetblue",
+                         "khaki2")),
      xlab = "Log2 Fold Change (CS vs Air)",
      ylab = "-Log10 Adjusted P-value",
      main = "Volcano Plot: CS vs Air")
 
-abline(v = 0, lty = 2)
-abline(h = -log10(0.1), lty = 2)
+abline(v = c(-1, 1), lty = 2)
+abline(h = -log10(0.05), lty = 2)
 ```
 
 Red - upregulated genes Blue - Significantly downregulated genes
@@ -200,19 +207,22 @@ library(pheatmap)
 ```
 
 ```{r}
-top_genes = head(rownames(res_ordered),50)
+top_genes <- rownames(res_sig[order(res_sig$padj), ])[1:30]
 
-heatmap_data = assay(vsd)[top_genes, ]
-heatmap_scaled = t(scale(t(heatmap_data)))
+heatmap_data <- assay(vsd)[top_genes, ]
+heatmap_scaled <- t(scale(t(heatmap_data)))
 
-annotation = as.data.frame(colData(vsd)[, c("treatment", "donor")])
-rownames(annotation) = colnames(heatmap_scaled)
+annotation <- as.data.frame(colData(vsd)[, c("treatment", "donor")])
+rownames(annotation) <- colnames(heatmap_scaled)
 
 
 pheatmap(heatmap_scaled,
+         scale = "none",
          annotation_col = annotation,
+         show_colnames = FALSE,
          show_rownames = FALSE,
-         main = "Top 50 Differently Expressed Genes")
+         fontsize_row = 9,
+         main = "Top 30 DEGs: CS vs Air")
 ```
 
 higher expression in CS (red) air has a lower relative expression (blue)

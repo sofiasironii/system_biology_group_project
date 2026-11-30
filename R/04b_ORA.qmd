@@ -10,8 +10,6 @@ library(fgsea)
 library(ggplot2)
 ```
 
-al contrario della gsea qua usiamo solo i geni sotto una soglia tipo?
-
 ## Load DEGs datasets
 
 ```{r}

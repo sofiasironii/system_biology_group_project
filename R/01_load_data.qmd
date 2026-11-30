@@ -51,8 +51,8 @@ in_vivo_1_pd <- pData(in_vivo_1[[1]])
 #### building metadata
 
 ```{r}
-saveRDS(in_vitro_1_pd, file = "Data/raw/in_vitro_pd1.rds")
-saveRDS(in_vivo_1_pd, file = "Data/raw/in_vivo_pd1.rds")
+saveRDS(in_vitro_1_pd, file = "../Data/raw/in_vitro_pd1.rds")
+saveRDS(in_vivo_1_pd, file = "../Data/raw/in_vivo_pd1.rds")
 metadata_in_vitro_1 <- data.frame(
   donor     = factor(in_vitro_1_pd$`donor:ch1`),
   treatment = factor(in_vitro_1_pd$`treatment:ch1`, levels = c("air", "CS")),
