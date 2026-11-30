@@ -19,12 +19,12 @@ options(bitmapType = "cairo")   # plots on the server without a screen
 alpha     <- 0.05
 dIFcutoff <- 0.1    # isoform switch = FDR < 0.05 and |dIF| > 0.1 (Vitting-Seerup et al. 2017)
 bpp       <- BiocParallel::MulticoreParam(4)   # DEXSeq on 4 cores (be nice to the shared server)
-outDir    <- here::here("results", "person3")
+outDir    <- "../results/person3"
 dir.create(outDir, showWarnings = FALSE, recursive = TRUE)
 
 # Files saved by 01_load_data.qmd and the 02_ (DESeq2) scripts.
-# here::here() = top folder of the project, i.e. the same as "../Data/" in the 02_ files.
-dataDir <- here::here("Data")
+# Same path style as the 02_ files: chunks run from the R/ folder, so ../Data = top-level Data
+dataDir <- "../Data"
 
 inVitro <- list(name = "GSE135188",
                 counts      = readRDS(file.path(dataDir, "raw", "data_in_vitro_iso.rds")),
