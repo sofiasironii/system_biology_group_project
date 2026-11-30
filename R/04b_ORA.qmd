@@ -43,7 +43,7 @@ deg_130967_sig <- deg_130967 |>
   )
 ```
 
-Significant DEGs were selected from both datasets using an adjusted p-value threshold of 0.05 and a log2 fold change threshold of \|log2FC\| \> 1. The filtered gene lists were saved and used as input for the subsequent Over-Representation Analysis (ORA).
+Significant DEGs were selected from both datasets using an adjusted p-value threshold of 0.05 and a log2 fold change threshold of \|log2FC\| \> 1. The resulting gene lists were then used as input for the subsequent Over-Representation Analysis (ORA).
 
 ## Check tables
 

@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.5.57">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>04_ORA</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="04b_ORA_files/libs/clipboard/clipboard.min.js"></script>
+<script src="04b_ORA_files/libs/quarto-html/quarto.js"></script>
+<script src="04b_ORA_files/libs/quarto-html/popper.min.js"></script>
+<script src="04b_ORA_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="04b_ORA_files/libs/quarto-html/anchor.min.js"></script>
+<link href="04b_ORA_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="04b_ORA_files/libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="04b_ORA_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="04b_ORA_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="04b_ORA_files/libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="fullcontent">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">04_ORA</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.1.4     ✔ readr     2.1.5
+✔ forcats   1.0.0     ✔ stringr   1.5.1
+✔ ggplot2   3.5.1     ✔ tibble    3.2.1
+✔ lubridate 1.9.4     ✔ tidyr     1.3.1
+✔ purrr     1.0.4     
+── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(msigdbr)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(fgsea)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<section id="load-degs-datasets" class="level2">
+<h2 class="anchored" data-anchor-id="load-degs-datasets">Load DEGs datasets</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">#background</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>res_135188 <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">"../Data/CS_vs_Air_all_DEG_results.csv"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>New names:
+Rows: 51646 Columns: 7
+── Column specification
+──────────────────────────────────────────────────────── Delimiter: "," chr
+(1): ...1 dbl (6): baseMean, log2FoldChange, lfcSE, stat, pvalue, padj
+ℹ Use `spec()` to retrieve the full column specification for this data. ℹ
+Specify the column types or set `show_col_types = FALSE` to quiet this message.
+• `` -&gt; `...1`</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>res_135188 <span class="ot">&lt;-</span>  res_135188 <span class="sc">|&gt;</span> </span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">"gene_id"</span> <span class="ot">=</span> <span class="st">"...1"</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>res_130967 <span class="ot">&lt;-</span> <span class="fu">read_rds</span>(<span class="st">"../Data/results_in_vivo_df.rds"</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co">#singificant genes</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>deg_135188 <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">"../Data/CS_vs_Air_all_DEG_results.csv"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>New names:
+Rows: 51646 Columns: 7
+── Column specification
+──────────────────────────────────────────────────────── Delimiter: "," chr
+(1): ...1 dbl (6): baseMean, log2FoldChange, lfcSE, stat, pvalue, padj
+ℹ Use `spec()` to retrieve the full column specification for this data. ℹ
+Specify the column types or set `show_col_types = FALSE` to quiet this message.
+• `` -&gt; `...1`</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>deg_135188 <span class="ot">&lt;-</span> deg_135188 <span class="sc">|&gt;</span> </span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">"gene_id"</span> <span class="ot">=</span> <span class="st">"...1"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>deg_135188_sig <span class="ot">&lt;-</span> deg_135188 <span class="sc">|&gt;</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span><span class="fu">is.na</span>(padj),</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    padj <span class="sc">&lt;</span> <span class="fl">0.05</span>,</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">abs</span>(log2FoldChange) <span class="sc">&gt;</span> <span class="dv">1</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>deg_130967 <span class="ot">&lt;-</span> <span class="fu">read_rds</span>(<span class="st">"../Data/significant_genes_vivo.rds"</span>)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>deg_130967_sig <span class="ot">&lt;-</span> deg_130967 <span class="sc">|&gt;</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="sc">!</span><span class="fu">is.na</span>(padj),</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    padj <span class="sc">&lt;</span> <span class="fl">0.05</span>,</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">abs</span>(log2FoldChange) <span class="sc">&gt;</span> <span class="dv">1</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Significant DEGs were selected from both datasets using an adjusted p-value threshold of 0.05 and a log2 fold change threshold of |log2FC| &gt; 1. The resulting gene lists were then used as input for the subsequent Over-Representation Analysis (ORA).</p>
+</section>
+<section id="check-tables" class="level2">
+<h2 class="anchored" data-anchor-id="check-tables">Check tables</h2>
+<p>Before performing ORA, the structure of both DEG tables was checked to identify the gene identifier columns and ensure compatibility with the GO Biological Process gene sets.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(deg_135188_sig)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "gene_id"        "baseMean"       "log2FoldChange" "lfcSE"         
+[5] "stat"           "pvalue"         "padj"          </code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(deg_130967_sig)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "gene_id"        "baseMean"       "log2FoldChange" "lfcSE"         
+[5] "stat"           "pvalue"         "padj"           "gene_name"     </code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(deg_135188_sig)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 7
+  gene_id         baseMean log2FoldChange  lfcSE  stat   pvalue     padj
+  &lt;chr&gt;              &lt;dbl&gt;          &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;
+1 ENSG00000000938     8.21           1.04 0.299   3.47 5.12e- 4 2.50e- 3
+2 ENSG00000001084 15592.             1.09 0.0931 11.7  1.80e-31 1.02e-28
+3 ENSG00000003137   361.             1.50 0.200   7.52 5.44e-14 3.77e-12
+4 ENSG00000004777   326.            -1.06 0.146  -7.22 5.26e-13 3.01e-11
+5 ENSG00000005059   446.             1.03 0.116   8.82 1.14e-18 1.62e-16
+6 ENSG00000005249   663.            -1.20 0.124  -9.70 3.07e-22 6.65e-20</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(deg_130967_sig)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>          gene_id  baseMean log2FoldChange     lfcSE     stat       pvalue
+1 ENSG00000151632 10847.713       4.772704 0.3018914 15.80934 2.682750e-56
+2 ENSG00000231683  3928.800       3.923768 0.2622257 14.96333 1.274934e-50
+3 ENSG00000196344 14119.706       3.362693 0.2317115 14.51241 1.011010e-47
+4 ENSG00000108602 29697.500       4.068522 0.2907823 13.99164 1.753187e-44
+5 ENSG00000138061  3082.028       5.838313 0.4229277 13.80452 2.393678e-43
+6 ENSG00000198074  1375.226       5.807703 0.4296483 13.51734 1.235597e-41
+          padj gene_name
+1 9.776208e-52    AKR1C2
+2 2.322994e-46      &lt;NA&gt;
+3 1.228074e-43      ADH7
+4 1.597197e-40   ALDH3A1
+5 1.744560e-39    CYP1B1
+6 7.504398e-38   AKR1B10</code></pre>
+</div>
+</div>
+</section>
+<section id="gene-lists-and-go" class="level2">
+<h2 class="anchored" data-anchor-id="gene-lists-and-go">Gene lists and GO</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co">#same as GSEA</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>bp_df <span class="ot">&lt;-</span> <span class="fu">msigdbr</span>(</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">species =</span> <span class="st">"Homo sapiens"</span>,</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">category =</span> <span class="st">"C5"</span>,</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">subcategory =</span> <span class="st">"GO:BP"</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>bp_list <span class="ot">&lt;-</span> <span class="fu">split</span>(</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>  bp_df<span class="sc">$</span>ensembl_gene,</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>  bp_df<span class="sc">$</span>gs_name</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>genes_135188 <span class="ot">&lt;-</span> deg_135188_sig<span class="sc">$</span>gene_id</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>genes_130967 <span class="ot">&lt;-</span> deg_130967_sig<span class="sc">$</span>gene_id</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(genes_135188 <span class="sc">%in%</span> <span class="fu">unique</span>(<span class="fu">unlist</span>(bp_list)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 872</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(genes_130967 <span class="sc">%in%</span> <span class="fu">unique</span>(<span class="fu">unlist</span>(bp_list)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 343</code></pre>
+</div>
+</div>
+<p>Following the application of the same DEG selection criteria, 872 genes from GSE135188 and 343 genes from GSE130967 overlapped with the GO Biological Process gene sets. These genes were retained for the subsequent ORA.</p>
+</section>
+<section id="background" class="level2">
+<h2 class="anchored" data-anchor-id="background">Background</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>go_genes <span class="ot">&lt;-</span> <span class="fu">unique</span>(<span class="fu">unlist</span>(bp_list))</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>background_135188 <span class="ot">&lt;-</span> <span class="fu">intersect</span>(</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  res_135188<span class="sc">$</span>gene_id[<span class="sc">!</span><span class="fu">is.na</span>(res_135188<span class="sc">$</span>padj)],</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  go_genes</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>background_130967 <span class="ot">&lt;-</span> <span class="fu">intersect</span>(</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>  res_130967<span class="sc">$</span>gene_id[<span class="sc">!</span><span class="fu">is.na</span>(res_130967<span class="sc">$</span>padj)],</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>  go_genes</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(background_135188)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 16857</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(background_130967)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 16254</code></pre>
+</div>
+</div>
+<p>The gene universe was defined separately for each dataset by including all genes with an available adjusted p-value in the DESeq2 results that were also annotated in the GO Biological Process collection.</p>
+</section>
+<section id="target" class="level2">
+<h2 class="anchored" data-anchor-id="target">Target</h2>
+<p>The target gene lists were obtained by intersecting the significant DEGs with the corresponding background gene universe, retaining only genes annotated in GO Biological Process.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>ora_genes_135188 <span class="ot">&lt;-</span> <span class="fu">intersect</span>(genes_135188, background_135188)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>ora_genes_130967 <span class="ot">&lt;-</span> <span class="fu">intersect</span>(genes_130967, background_130967)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(ora_genes_135188)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 872</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(ora_genes_130967)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 343</code></pre>
+</div>
+</div>
+</section>
+<section id="ora" class="level2">
+<h2 class="anchored" data-anchor-id="ora">ORA</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>ora_135188 <span class="ot">&lt;-</span> <span class="fu">fora</span>(</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">pathways =</span> bp_list,</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">genes =</span> ora_genes_135188,</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">universe =</span> background_135188</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>ora_130967 <span class="ot">&lt;-</span> <span class="fu">fora</span>(</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">pathways =</span> bp_list,</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">genes =</span> ora_genes_130967,</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">universe =</span> background_130967</span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>ORA was performed separately for the in vitro and in vivo datasets using the <code>fora()</code> function from the fgsea package. The analysis tested whether GO Biological Process gene sets were overrepresented among significant DEGs compared with the corresponding background gene universe.</p>
+</section>
+<section id="relative-risk" class="level2">
+<h2 class="anchored" data-anchor-id="relative-risk">Relative risk</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co">#lecture function</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>compute_enrichment <span class="ot">&lt;-</span> <span class="cf">function</span>(ora, n_genes, n_universe) {</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  ora<span class="sc">$</span>relative_risk <span class="ot">&lt;-</span> (ora<span class="sc">$</span>overlap <span class="sc">/</span> ora<span class="sc">$</span>size) <span class="sc">/</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>    (n_genes <span class="sc">/</span> n_universe)</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(ora)</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>ora_135188 <span class="ot">&lt;-</span> <span class="fu">compute_enrichment</span>(</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>  ora_135188,</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">length</span>(ora_genes_135188),</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">length</span>(background_135188)</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>ora_130967 <span class="ot">&lt;-</span> <span class="fu">compute_enrichment</span>(</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>  ora_130967,</span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">length</span>(ora_genes_130967),</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">length</span>(background_130967)</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>To quantify the degree of overrepresentation, a relative risk (enrichment score) was calculated for each GO term. While the overlap indicates the number of significant DEGs belonging to a given pathway, it does not account for the size of the pathway or the proportion of significant genes in the overall background. The relative risk addresses this by comparing the proportion of DEGs within each GO term to the proportion of DEGs in the background gene universe. Values greater than 1 indicate overrepresentation, with higher values reflecting a stronger enrichment relative to the background.</p>
+</section>
+<section id="top-10-enriched-go-terms" class="level2">
+<h2 class="anchored" data-anchor-id="top-10-enriched-go-terms">Top 10 enriched GO terms</h2>
+<p>The top 10 enriched GO Biological Process terms are selected for each dataset by ranking the ORA results according to adjusted p-value, using the raw p-value as a secondary criterion. This allowed the identification of the biological processes showing the strongest statistical evidence of overrepresentation among the significant DEGs.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>top10_135188 <span class="ot">&lt;-</span> <span class="fu">head</span>(</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  ora_135188[<span class="fu">order</span>(ora_135188<span class="sc">$</span>padj, ora_135188<span class="sc">$</span>pval), ],</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  <span class="dv">10</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>top10_130967 <span class="ot">&lt;-</span> <span class="fu">head</span>(</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>  ora_130967[<span class="fu">order</span>(ora_130967<span class="sc">$</span>padj, ora_130967<span class="sc">$</span>pval), ],</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>  <span class="dv">10</span></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>top10_135188</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                                          pathway         pval         padj
+                                           &lt;char&gt;        &lt;num&gt;        &lt;num&gt;
+ 1:                       GOBP_TISSUE_DEVELOPMENT 7.653928e-20 5.859847e-16
+ 2:              GOBP_ICOSANOID_METABOLIC_PROCESS 3.964793e-13 1.199458e-09
+ 3:          GOBP_EPITHELIAL_CELL_DIFFERENTIATION 5.407342e-13 1.199458e-09
+ 4: GOBP_UNSATURATED_FATTY_ACID_METABOLIC_PROCESS 6.266760e-13 1.199458e-09
+ 5:                           GOBP_KERATINIZATION 2.030665e-12 3.109354e-09
+ 6:                      GOBP_BIOLOGICAL_ADHESION 2.858519e-12 3.647471e-09
+ 7:                   GOBP_EPITHELIUM_DEVELOPMENT 1.126617e-11 1.232197e-08
+ 8:                      GOBP_CELL_CELL_SIGNALING 3.292057e-11 2.839962e-08
+ 9:             GOBP_KERATINOCYTE_DIFFERENTIATION 3.587661e-11 2.839962e-08
+10:      GOBP_OLEFINIC_COMPOUND_METABOLIC_PROCESS 3.709459e-11 2.839962e-08
+    foldEnrichment overlap  size
+             &lt;num&gt;   &lt;int&gt; &lt;int&gt;
+ 1:       1.935212     187  1868
+ 2:       4.645536      31   129
+ 3:       2.375089      79   643
+ 4:       4.714981      30   123
+ 5:       8.426517      17    39
+ 6:       1.753152     150  1654
+ 7:       1.919432     112  1128
+ 8:       1.721537     144  1617
+ 9:       4.461097      27   117
+10:       3.752570      33   170
+                                                                                           overlapGenes
+                                                                                                 &lt;list&gt;
+ 1: ENSG00000144452,ENSG00000248746,ENSG00000136378,ENSG00000148926,ENSG00000145192,ENSG00000085662,...
+ 2: ENSG00000085662,ENSG00000151632,ENSG00000196139,ENSG00000161905,ENSG00000179593,ENSG00000012779,...
+ 3: ENSG00000144452,ENSG00000085662,ENSG00000151632,ENSG00000196139,ENSG00000179593,ENSG00000139352,...
+ 4: ENSG00000085662,ENSG00000151632,ENSG00000196139,ENSG00000161905,ENSG00000179593,ENSG00000012779,...
+ 5: ENSG00000144452,ENSG00000154227,ENSG00000003137,ENSG00000197915,ENSG00000115008,ENSG00000186832,...
+ 6: ENSG00000144452,ENSG00000154175,ENSG00000248746,ENSG00000160323,ENSG00000281244,ENSG00000161905,...
+ 7: ENSG00000144452,ENSG00000148926,ENSG00000085662,ENSG00000151632,ENSG00000196139,ENSG00000184254,...
+ 8: ENSG00000144452,ENSG00000123612,ENSG00000148926,ENSG00000274286,ENSG00000012779,ENSG00000275565,...
+ 9: ENSG00000144452,ENSG00000196139,ENSG00000179593,ENSG00000156535,ENSG00000154227,ENSG00000121552,...
+10: ENSG00000196344,ENSG00000148926,ENSG00000085662,ENSG00000198074,ENSG00000151632,ENSG00000196139,...
+    relative_risk
+            &lt;num&gt;
+ 1:      1.935212
+ 2:      4.645536
+ 3:      2.375089
+ 4:      4.714981
+ 5:      8.426517
+ 6:      1.753152
+ 7:      1.919432
+ 8:      1.721537
+ 9:      4.461097
+10:      3.752570</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>top10_130967</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                                          pathway         pval         padj
+                                           &lt;char&gt;        &lt;num&gt;        &lt;num&gt;
+ 1:             GOBP_XENOBIOTIC_METABOLIC_PROCESS 2.901719e-12 2.222137e-08
+ 2:       GOBP_TERTIARY_ALCOHOL_METABOLIC_PROCESS 2.919875e-10 1.028124e-06
+ 3:              GOBP_FLAVONOID_METABOLIC_PROCESS 4.027646e-10 1.028124e-06
+ 4: GOBP_CELLULAR_RESPONSE_TO_XENOBIOTIC_STIMULUS 1.071567e-09 2.051515e-06
+ 5:                     GOBP_RESPONSE_TO_NUTRIENT 5.831021e-09 7.366182e-06
+ 6:              GOBP_SECONDARY_METABOLIC_PROCESS 6.539425e-09 7.366182e-06
+ 7:                GOBP_FLAVONOID_GLUCURONIDATION 6.733256e-09 7.366182e-06
+ 8:       GOBP_CELLULAR_HORMONE_METABOLIC_PROCESS 1.002648e-08 9.597845e-06
+ 9:             GOBP_POLYKETIDE_METABOLIC_PROCESS 1.653417e-08 1.406874e-05
+10:               GOBP_XENOBIOTIC_GLUCURONIDATION 3.572934e-08 2.658588e-05
+    foldEnrichment overlap  size
+             &lt;num&gt;   &lt;int&gt; &lt;int&gt;
+ 1:       7.897959      19   114
+ 2:      19.385900       9    22
+ 3:      23.693878       8    16
+ 4:       5.354549      20   177
+ 5:       5.795625      17   139
+ 6:       9.026239      12    63
+ 7:      31.591837       6     9
+ 8:       5.594388      17   144
+ 9:      28.432653       6    10
+10:      25.847866       6    11
+                                                                                           overlapGenes
+                                                                                                 &lt;list&gt;
+ 1: ENSG00000063438,ENSG00000187134,ENSG00000108602,ENSG00000159228,ENSG00000159231,ENSG00000140465,...
+ 2: ENSG00000085662,ENSG00000198074,ENSG00000187134,ENSG00000151632,ENSG00000196139,ENSG00000112175,...
+ 3: ENSG00000140465,ENSG00000198075,ENSG00000241635,ENSG00000288702,ENSG00000244474,ENSG00000288705,...
+ 4: ENSG00000063438,ENSG00000187134,ENSG00000108602,ENSG00000159228,ENSG00000159231,ENSG00000140465,...
+ 5: ENSG00000196139,ENSG00000140465,ENSG00000138061,ENSG00000095596,ENSG00000215644,ENSG00000288269,...
+ 6: ENSG00000085662,ENSG00000198074,ENSG00000187134,ENSG00000151632,ENSG00000196139,ENSG00000140465,...
+ 7:     ENSG00000241635,ENSG00000288702,ENSG00000244474,ENSG00000288705,ENSG00000167165,ENSG00000242366
+ 8: ENSG00000196344,ENSG00000085662,ENSG00000198074,ENSG00000227471,ENSG00000187134,ENSG00000151632,...
+ 9:     ENSG00000085662,ENSG00000198074,ENSG00000187134,ENSG00000151632,ENSG00000196139,ENSG00000198075
+10:     ENSG00000241635,ENSG00000288702,ENSG00000244474,ENSG00000288705,ENSG00000167165,ENSG00000242366
+    relative_risk
+            &lt;num&gt;
+ 1:      7.897959
+ 2:     19.385900
+ 3:     23.693878
+ 4:      5.354549
+ 5:      5.795625
+ 6:      9.026239
+ 7:     31.591837
+ 8:      5.594388
+ 9:     28.432653
+10:     25.847866</code></pre>
+</div>
+</div>
+<p>ORA results highlighted different biological processes in the two datasets. In GSE135188 (in vitro), enriched GO terms were mainly associated with epithelial cell differentiation, keratinization, cell adhesion and lipid metabolism, reflecting changes in processes related to the organization and function of airway epithelial cells. In contrast, GSE130967 (in vivo) showed enrichment primarily in xenobiotic metabolism and glucuronidation, suggesting an involvement of cellular mechanisms responsible for processing and eliminating foreign compounds.</p>
+<p>Overall, the results suggest differences between the transcriptional responses observed in experimentally exposed epithelial cells and those found in smokers.</p>
+</section>
+<section id="common-go-processes" class="level2">
+<h2 class="anchored" data-anchor-id="common-go-processes">Common GO processes</h2>
+<p>The significant ORA results from the two datasets are compared to identify GO Biological Process terms that were consistently overrepresented among the DEGs in both the in vitro and in vivo conditions.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>sig_ora_135188 <span class="ot">&lt;-</span> ora_135188 <span class="sc">|&gt;</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(padj <span class="sc">&lt;</span> <span class="fl">0.05</span>)</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>sig_ora_130967 <span class="ot">&lt;-</span> ora_130967 <span class="sc">|&gt;</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(padj <span class="sc">&lt;</span> <span class="fl">0.05</span>)</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>common_ora <span class="ot">&lt;-</span> <span class="fu">intersect</span>(</span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>  sig_ora_135188<span class="sc">$</span>pathway,</span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>  sig_ora_130967<span class="sc">$</span>pathway</span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(common_ora)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 53</code></pre>
+</div>
+</div>
+<p>A total of 53 GO Biological Process terms were significantly overrepresented in both datasets (adjusted p-value &lt; 0.05), suggesting that some biological processes are shared between the in vitro and in vivo responses to cigarette smoke exposure.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>common_ora</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] "GOBP_TISSUE_DEVELOPMENT"                             
+ [2] "GOBP_ICOSANOID_METABOLIC_PROCESS"                    
+ [3] "GOBP_UNSATURATED_FATTY_ACID_METABOLIC_PROCESS"       
+ [4] "GOBP_BIOLOGICAL_ADHESION"                            
+ [5] "GOBP_CELL_CELL_SIGNALING"                            
+ [6] "GOBP_OLEFINIC_COMPOUND_METABOLIC_PROCESS"            
+ [7] "GOBP_RESPONSE_TO_BACTERIUM"                          
+ [8] "GOBP_INFLAMMATORY_RESPONSE"                          
+ [9] "GOBP_ARACHIDONIC_ACID_METABOLIC_PROCESS"             
+[10] "GOBP_RESPONSE_TO_OXYGEN_CONTAINING_COMPOUND"         
+[11] "GOBP_MONOCARBOXYLIC_ACID_METABOLIC_PROCESS"          
+[12] "GOBP_ION_TRANSPORT"                                  
+[13] "GOBP_CELLULAR_HORMONE_METABOLIC_PROCESS"             
+[14] "GOBP_REGULATION_OF_HORMONE_LEVELS"                   
+[15] "GOBP_PROSTANOID_METABOLIC_PROCESS"                   
+[16] "GOBP_RESPONSE_TO_LIPID"                              
+[17] "GOBP_HORMONE_METABOLIC_PROCESS"                      
+[18] "GOBP_HUMORAL_IMMUNE_RESPONSE"                        
+[19] "GOBP_RESPONSE_TO_NUTRIENT"                           
+[20] "GOBP_DIGESTION"                                      
+[21] "GOBP_CELLULAR_KETONE_METABOLIC_PROCESS"              
+[22] "GOBP_RESPONSE_TO_TOXIC_SUBSTANCE"                    
+[23] "GOBP_XENOBIOTIC_METABOLIC_PROCESS"                   
+[24] "GOBP_SECONDARY_METABOLIC_PROCESS"                    
+[25] "GOBP_ORGANIC_HYDROXY_COMPOUND_METABOLIC_PROCESS"     
+[26] "GOBP_PRIMARY_ALCOHOL_METABOLIC_PROCESS"              
+[27] "GOBP_ORGANIC_ACID_METABOLIC_PROCESS"                 
+[28] "GOBP_REGULATION_OF_SYSTEM_PROCESS"                   
+[29] "GOBP_HOMEOSTATIC_PROCESS"                            
+[30] "GOBP_TERTIARY_ALCOHOL_METABOLIC_PROCESS"             
+[31] "GOBP_RESPONSE_TO_ENDOGENOUS_STIMULUS"                
+[32] "GOBP_SENSORY_PERCEPTION_OF_PAIN"                     
+[33] "GOBP_VASCULAR_PROCESS_IN_CIRCULATORY_SYSTEM"         
+[34] "GOBP_SMALL_MOLECULE_METABOLIC_PROCESS"               
+[35] "GOBP_STEROID_METABOLIC_PROCESS"                      
+[36] "GOBP_CELLULAR_RESPONSE_TO_XENOBIOTIC_STIMULUS"       
+[37] "GOBP_CELLULAR_OXIDANT_DETOXIFICATION"                
+[38] "GOBP_RETINOIC_ACID_METABOLIC_PROCESS"                
+[39] "GOBP_RESPONSE_TO_INORGANIC_SUBSTANCE"                
+[40] "GOBP_CELLULAR_RESPONSE_TO_OXYGEN_RADICAL"            
+[41] "GOBP_RETINOL_METABOLIC_PROCESS"                      
+[42] "GOBP_DETOXIFICATION"                                 
+[43] "GOBP_TERPENOID_CATABOLIC_PROCESS"                    
+[44] "GOBP_AMINOGLYCOSIDE_ANTIBIOTIC_METABOLIC_PROCESS"    
+[45] "GOBP_POLYKETIDE_METABOLIC_PROCESS"                   
+[46] "GOBP_CELLULAR_RESPONSE_TO_OXYGEN_CONTAINING_COMPOUND"
+[47] "GOBP_RESPONSE_TO_METAL_ION"                          
+[48] "GOBP_CELLULAR_RESPONSE_TO_TOXIC_SUBSTANCE"           
+[49] "GOBP_ISOPRENOID_CATABOLIC_PROCESS"                   
+[50] "GOBP_XENOBIOTIC_GLUCURONIDATION"                     
+[51] "GOBP_RESPONSE_TO_OXYGEN_RADICAL"                     
+[52] "GOBP_NONRIBOSOMAL_PEPTIDE_BIOSYNTHETIC_PROCESS"      
+[53] "GOBP_C21_STEROID_HORMONE_METABOLIC_PROCESS"          </code></pre>
+</div>
+</div>
+<p>These terms mainly involve inflammatory and immune responses, lipid metabolism, xenobiotic metabolism and detoxification, and oxidative stress responses. In particular, the enrichment of processes related to inflammation, arachidonic acid metabolism and cellular detoxification suggests that these represent common biological components of the response to cigarette smoke exposure. Overall, these findings indicate that some biological responses observed in experimentally exposed epithelial cells are also present in smokers.</p>
+<section id="dot-plot-of-10-most-enriched-common-bp" class="level3">
+<h3 class="anchored" data-anchor-id="dot-plot-of-10-most-enriched-common-bp">Dot plot of 10 most enriched common BP</h3>
+<p>The 10 most significant GO terms shared between the two datasets are selected based on their adjusted p-values in the in vitro dataset. Their enrichment statistics were then compared across both datasets.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>common_ora_scores <span class="ot">&lt;-</span> sig_ora_135188 <span class="sc">|&gt;</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(pathway <span class="sc">%in%</span> common_ora) <span class="sc">|&gt;</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(pathway, padj) <span class="sc">|&gt;</span></span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">padj_135188 =</span> padj) <span class="sc">|&gt;</span></span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(</span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>    sig_ora_130967 <span class="sc">|&gt;</span></span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a>      <span class="fu">filter</span>(pathway <span class="sc">%in%</span> common_ora) <span class="sc">|&gt;</span></span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a>      <span class="fu">select</span>(pathway, padj) <span class="sc">|&gt;</span></span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a>      <span class="fu">rename</span>(<span class="at">padj_130967 =</span> padj),</span>
+<span id="cb42-10"><a href="#cb42-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">by =</span> <span class="st">"pathway"</span></span>
+<span id="cb42-11"><a href="#cb42-11" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb42-12"><a href="#cb42-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb42-13"><a href="#cb42-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">score_135188 =</span> <span class="sc">-</span><span class="fu">log10</span>(padj_135188),</span>
+<span id="cb42-14"><a href="#cb42-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">score_130967 =</span> <span class="sc">-</span><span class="fu">log10</span>(padj_130967),</span>
+<span id="cb42-15"><a href="#cb42-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">combined_score =</span> (score_135188 <span class="sc">+</span> score_130967) <span class="sc">/</span> <span class="dv">2</span></span>
+<span id="cb42-16"><a href="#cb42-16" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb42-17"><a href="#cb42-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(combined_score))</span>
+<span id="cb42-18"><a href="#cb42-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-19"><a href="#cb42-19" aria-hidden="true" tabindex="-1"></a>top10_common <span class="ot">&lt;-</span> common_ora_scores <span class="sc">|&gt;</span></span>
+<span id="cb42-20"><a href="#cb42-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_head</span>(<span class="at">n =</span> <span class="dv">10</span>)</span>
+<span id="cb42-21"><a href="#cb42-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-22"><a href="#cb42-22" aria-hidden="true" tabindex="-1"></a>top10_common</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                                          pathway  padj_135188  padj_130967
+                                           &lt;char&gt;        &lt;num&gt;        &lt;num&gt;
+ 1:                       GOBP_TISSUE_DEVELOPMENT 5.859847e-16 2.272619e-02
+ 2:              GOBP_ICOSANOID_METABOLIC_PROCESS 1.199458e-09 7.615230e-05
+ 3:      GOBP_OLEFINIC_COMPOUND_METABOLIC_PROCESS 2.839962e-08 3.761807e-05
+ 4: GOBP_UNSATURATED_FATTY_ACID_METABOLIC_PROCESS 1.199458e-09 1.228185e-03
+ 5:             GOBP_XENOBIOTIC_METABOLIC_PROCESS 1.854903e-03 2.222137e-08
+ 6:                      GOBP_BIOLOGICAL_ADHESION 3.647471e-09 1.290221e-02
+ 7:                      GOBP_CELL_CELL_SIGNALING 2.839962e-08 1.113854e-02
+ 8:       GOBP_CELLULAR_HORMONE_METABOLIC_PROCESS 4.991384e-05 9.597845e-06
+ 9:                    GOBP_RESPONSE_TO_BACTERIUM 1.197691e-07 2.315800e-02
+10:       GOBP_ARACHIDONIC_ACID_METABOLIC_PROCESS 3.652459e-07 7.668672e-03
+    score_135188 score_130967 combined_score
+           &lt;num&gt;        &lt;num&gt;          &lt;num&gt;
+ 1:    15.232114     1.643473       8.437794
+ 2:     8.921015     4.118317       6.519666
+ 3:     7.546688     4.424603       5.985646
+ 4:     8.921015     2.910736       5.915876
+ 5:     2.731679     7.653229       5.192454
+ 6:     8.438008     1.889336       5.163672
+ 7:     7.546688     1.953172       4.749930
+ 8:     4.301779     5.017826       4.659803
+ 9:     6.921655     1.635299       4.278477
+10:     6.437415     2.115280       4.276347</code></pre>
+</div>
+</div>
+<p>The 10 most significant GO Biological Process (BP) terms shared between the two datasets were selected using a combined significance score. For each pathway, the negative log10-transformed adjusted p-values were calculated separately for the in vitro (GSE135188) and in vivo (GSE130967) datasets. The average of these two values was then used to rank the shared pathways, prioritizing those showing strong statistical significance in both datasets. The resulting top 10 pathways were selected for comparative visualization.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>ora_plot_data <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  sig_ora_135188 <span class="sc">|&gt;</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(pathway <span class="sc">%in%</span> top10_common<span class="sc">$</span>pathway) <span class="sc">|&gt;</span></span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">dataset =</span> <span class="st">"In vitro (GSE135188)"</span>),</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a>  sig_ora_130967 <span class="sc">|&gt;</span></span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">filter</span>(pathway <span class="sc">%in%</span> top10_common<span class="sc">$</span>pathway) <span class="sc">|&gt;</span></span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(<span class="at">dataset =</span> <span class="st">"In vivo (GSE130967)"</span>)</span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a>) <span class="sc">|&gt;</span></span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">pathway =</span> <span class="fu">gsub</span>(<span class="st">"^GOBP_"</span>, <span class="st">""</span>, pathway),</span>
+<span id="cb44-12"><a href="#cb44-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">pathway =</span> <span class="fu">gsub</span>(<span class="st">"_"</span>, <span class="st">" "</span>, pathway),</span>
+<span id="cb44-13"><a href="#cb44-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">neg_log10_padj =</span> <span class="sc">-</span><span class="fu">log10</span>(padj)</span>
+<span id="cb44-14"><a href="#cb44-14" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb44-15"><a href="#cb44-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-16"><a href="#cb44-16" aria-hidden="true" tabindex="-1"></a>ora_plot_data <span class="ot">&lt;-</span> ora_plot_data <span class="sc">|&gt;</span></span>
+<span id="cb44-17"><a href="#cb44-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb44-18"><a href="#cb44-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">pathway =</span> <span class="fu">factor</span>(</span>
+<span id="cb44-19"><a href="#cb44-19" aria-hidden="true" tabindex="-1"></a>      pathway,</span>
+<span id="cb44-20"><a href="#cb44-20" aria-hidden="true" tabindex="-1"></a>      <span class="at">levels =</span> <span class="fu">rev</span>(<span class="fu">gsub</span>(</span>
+<span id="cb44-21"><a href="#cb44-21" aria-hidden="true" tabindex="-1"></a>        <span class="st">"_"</span>, <span class="st">" "</span>,</span>
+<span id="cb44-22"><a href="#cb44-22" aria-hidden="true" tabindex="-1"></a>        <span class="fu">gsub</span>(<span class="st">"^GOBP_"</span>, <span class="st">""</span>, top10_common<span class="sc">$</span>pathway)</span>
+<span id="cb44-23"><a href="#cb44-23" aria-hidden="true" tabindex="-1"></a>      ))</span>
+<span id="cb44-24"><a href="#cb44-24" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb44-25"><a href="#cb44-25" aria-hidden="true" tabindex="-1"></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(stringr)</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(scales)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>
+Attaching package: 'scales'</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following object is masked from 'package:purrr':
+
+    discard</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following object is masked from 'package:readr':
+
+    col_factor</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>ora_plot_data <span class="ot">&lt;-</span> ora_plot_data <span class="sc">|&gt;</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">pathway =</span> <span class="fu">str_to_sentence</span>(pathway))</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a><span class="co"># ordine asse y: RR medio tra i due dataset (i più alti in alto)</span></span>
+<span id="cb49-5"><a href="#cb49-5" aria-hidden="true" tabindex="-1"></a>ord <span class="ot">&lt;-</span> ora_plot_data <span class="sc">|&gt;</span></span>
+<span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(pathway) <span class="sc">|&gt;</span></span>
+<span id="cb49-7"><a href="#cb49-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">m =</span> <span class="fu">mean</span>(relative_risk)) <span class="sc">|&gt;</span></span>
+<span id="cb49-8"><a href="#cb49-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(m) <span class="sc">|&gt;</span></span>
+<span id="cb49-9"><a href="#cb49-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pull</span>(pathway)</span>
+<span id="cb49-10"><a href="#cb49-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-11"><a href="#cb49-11" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(</span>
+<span id="cb49-12"><a href="#cb49-12" aria-hidden="true" tabindex="-1"></a>  ora_plot_data,</span>
+<span id="cb49-13"><a href="#cb49-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">aes</span>(</span>
+<span id="cb49-14"><a href="#cb49-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> relative_risk,</span>
+<span id="cb49-15"><a href="#cb49-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="fu">factor</span>(pathway, <span class="at">levels =</span> ord),</span>
+<span id="cb49-16"><a href="#cb49-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">size =</span> overlap,</span>
+<span id="cb49-17"><a href="#cb49-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> neg_log10_padj</span>
+<span id="cb49-18"><a href="#cb49-18" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb49-19"><a href="#cb49-19" aria-hidden="true" tabindex="-1"></a>) <span class="sc">+</span></span>
+<span id="cb49-20"><a href="#cb49-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.85</span>) <span class="sc">+</span></span>
+<span id="cb49-21"><a href="#cb49-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> dataset) <span class="sc">+</span></span>
+<span id="cb49-22"><a href="#cb49-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_discrete</span>(<span class="at">labels =</span> <span class="fu">label_wrap</span>(<span class="dv">35</span>)) <span class="sc">+</span></span>
+<span id="cb49-23"><a href="#cb49-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_viridis_c</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">10</span>), <span class="at">oob =</span> squish) <span class="sc">+</span></span>
+<span id="cb49-24"><a href="#cb49-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb49-25"><a href="#cb49-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Top 10 shared GO Biological Processes"</span>,</span>
+<span id="cb49-26"><a href="#cb49-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Relative risk"</span>,</span>
+<span id="cb49-27"><a href="#cb49-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="cn">NULL</span>,</span>
+<span id="cb49-28"><a href="#cb49-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">size =</span> <span class="st">"DEG overlap"</span>,</span>
+<span id="cb49-29"><a href="#cb49-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> <span class="st">"-log10 adj. p-value"</span></span>
+<span id="cb49-30"><a href="#cb49-30" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb49-31"><a href="#cb49-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb49-32"><a href="#cb49-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(</span>
+<span id="cb49-33"><a href="#cb49-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">axis.text.y =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">9</span>),</span>
+<span id="cb49-34"><a href="#cb49-34" aria-hidden="true" tabindex="-1"></a>    <span class="at">plot.title =</span> <span class="fu">element_text</span>(<span class="at">hjust =</span> <span class="fl">0.5</span>, <span class="at">face =</span> <span class="st">"bold"</span>)</span>
+<span id="cb49-35"><a href="#cb49-35" aria-hidden="true" tabindex="-1"></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="04b_ORA_files/figure-html/unnamed-chunk-18-1.svg" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The dot plot compares the enrichment of the 10 most significant GO Biological Processes shared between the in vitro and in vivo datasets. Although all selected pathways were significantly enriched in both datasets, differences can be observed in their relative risk, gene overlap and statistical significance.</p>
+<p>In the in vitro dataset (GSE135188), pathways related to tissue development, biological adhesion and cell-cell signaling showed a relatively large gene overlap and high statistical significance. In contrast, the xenobiotic metabolic process was particularly enriched in the in vivo dataset (GSE130967), showing a substantially higher relative risk and statistical significance. Processes related to lipid metabolism, including arachidonic acid, icosanoid and unsaturated fatty acid metabolism, were also enriched in both datasets.</p>
+<p>Overall, these results suggest that cigarette smoke exposure is associated with shared biological responses in vitro and in vivo, particularly involving lipid metabolism and cellular processes. However, differences in enrichment patterns indicate that the in vitro model does not fully reproduce the transcriptional response observed in smokers. These findings highlight both common biological effects of cigarette smoke exposure and differences between the experimental model and the in vivo condition.</p>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    // For code content inside modals, clipBoardJS needs to be initialized with a container option
+    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
