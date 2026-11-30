@@ -1,0 +1,1311 @@
+---
+title: "05_integration_and_PPI"
+format:
+  html:
+    embed-resources: true
+    toc: true
+execute:
+  echo: true
+  warning: false
+  message: false
+editor: visual
+---
+
+## Data integration and PPI network analysis
+
+### 1. Loading and inspecting data
+
+The complete DESeq2 results from both datasets are loaded for downstream integration. Both analyses account for potential confounding factors: donor identity in the in vitro dataset and sex and age in the in vivo dataset.
+
+```{r}
+library(tidyverse)
+library(metap)
+
+set.seed(42)
+```
+
+```{r}
+res_vitro <- read.csv(
+  "../Data/CS_vs_Air_all_DEG_results.csv",
+  row.names = 1
+)
+
+res_vivo <- readRDS(
+  "../Data/results_in_vivo_df.rds"
+)
+```
+
+Inspecting the in vitro differential expression results:
+
+```{r}
+dim(res_vitro)
+head(res_vitro)
+colnames(res_vitro)
+head(rownames(res_vitro))
+str(res_vitro)
+```
+
+Inspecting the in vivo differential expression results:
+
+```{r}
+dim(res_vivo)
+head(res_vivo)
+colnames(res_vivo)
+str(res_vivo)
+```
+
+The *in vitro* dataset contains 51,646 genes and six DESeq2 result variables. The *in vivo* dataset contains 57,778 genes and eight variables, including Ensembl gene IDs and gene names.
+
+Both datasets contain the statistical information required for downstream integration, including raw p-values, adjusted p-values and log2 fold changes.
+
+### 2. Gene identifier harmonisation and data quality checks
+
+Before integrating the two datasets, gene identifiers must be consistent. Duplicated identifiers and missing p-values are investigated to ensure that genes can be correctly matched across the two analyses.
+
+```{r}
+# Convert row names into a gene_id column
+res_vitro <- res_vitro |>
+  rownames_to_column("gene_id")
+
+# Inspect gene identifiers
+head(res_vitro$gene_id, 10)
+head(res_vivo$gene_id, 10)
+```
+
+Checking for duplicated gene identifiers:
+
+```{r}
+sum(duplicated(res_vitro$gene_id))
+sum(duplicated(res_vivo$gene_id))
+```
+
+Checking for missing raw and adjusted p-values:
+
+```{r}
+# Raw p-values
+sum(is.na(res_vitro$pvalue))
+sum(is.na(res_vivo$pvalue))
+
+# Adjusted p-values
+sum(is.na(res_vitro$padj))
+sum(is.na(res_vivo$padj))
+```
+
+Checking the initial overlap of gene identifiers:
+
+```{r}
+length(intersect(
+  res_vitro$gene_id,
+  res_vivo$gene_id
+))
+```
+
+Both datasets use unversioned Ensembl gene identifiers, so no identifier conversion appears to be necessary. No duplicated gene IDs were detected in either dataset. The in vitro and in vivo datasets contain 54 and 59 missing raw p-values, respectively.
+
+A larger number of missing adjusted p-values was observed (10,066 in vitro and 21,337 in vivo), most likely due to independent filtering in DESeq2. A total of 50,000 gene identifiers are shared between the two datasets, indicating substantial overlap and providing a suitable basis for integration. Genes with missing adjusted p-values but valid raw p-values are retained for subsequent p-value integration.
+
+#### 2.1 **Matching genes between datasets**
+
+The two datasets are merged using their shared Ensembl gene identifiers. An inner join is used to retain only genes present in both datasets, following the approach described in Week 7.
+
+```{r}
+jointDiffRes <- inner_join(
+  res_vitro,
+  res_vivo,
+  by = "gene_id",
+  suffix = c("_vitro", "_vivo")
+)
+```
+
+Inspect the merged dataframe:
+
+```{r}
+dim(jointDiffRes)
+head(jointDiffRes)
+colnames(jointDiffRes)
+```
+
+The inner join resulted in a dataframe containing 50,000 shared genes and 14 variables. Statistical results from both datasets were successfully matched using Ensembl gene identifiers.
+
+The merged dataframe retains raw p-values, adjusted p-values and log2 fold changes from both analyses, as well as gene names where available.
+
+#### **2.2 Handling missing p-values**
+
+Before performing statistical integration, we determine how many of the shared genes have valid raw p-values in both datasets.
+
+```{r}
+# Check missing p-values among shared genes
+
+sum(is.na(jointDiffRes$pvalue_vitro))
+sum(is.na(jointDiffRes$pvalue_vivo))
+```
+
+```{r}
+# Retain genes with valid raw p-values in both datasets
+
+jointDiffRes_valid <- jointDiffRes |>
+  filter(
+    !is.na(pvalue_vitro),
+    !is.na(pvalue_vivo)
+  )
+
+dim(jointDiffRes_valid)
+```
+
+```{r}
+# Number of genes excluded from statistical integration
+
+nrow(jointDiffRes) - nrow(jointDiffRes_valid)
+```
+
+Among the 50,000 shared genes, 42 had missing raw p-values in the in vitro dataset and 58 in the in vivo dataset. After excluding genes with missing raw p-values in either dataset, 49,900 genes were retained for statistical integration.
+
+Only 0.2% of the shared genes were excluded, resulting in minimal information loss.
+
+The original merged dataframe is retained for DEG comparison, while the filtered dataframe will be used for p-value integration.
+
+### 3. Comparison of differentially expressed genes
+
+The objective of this section is to investigate whether transcriptional changes observed following cigarette smoke exposure in vitro are also observed in smokers in vivo.
+
+#### 3.1 Identification of significant DEGs
+
+To ensure comparability between the two datasets and consistency with the previous differential gene expression and functional analyses, significant DEGs were defined using an adjusted p-value threshold of 0.05 and an absolute log2 fold-change threshold greater than 1. Cross-dataset comparisons were restricted to genes with available adjusted p-values and finite log2 fold changes in both datasets.
+
+```{r}
+alpha <- 0.05
+lfc_cutoff <- 1
+
+# Significant DEGs in the complete in vitro dataset
+
+sig_vitro <- res_vitro |>
+  filter(
+    !is.na(padj),
+    padj < alpha,
+    abs(log2FoldChange) > lfc_cutoff
+  ) |>
+  pull(gene_id)
+
+# Significant DEGs in the complete in vivo dataset
+
+sig_vivo <- res_vivo |>
+  filter(
+    !is.na(padj),
+    padj < alpha,
+    abs(log2FoldChange) > lfc_cutoff
+  ) |>
+  pull(gene_id)
+
+length(sig_vitro)
+length(sig_vivo)
+```
+
+Next, the comparison was restricted to genes with available adjusted p-values and finite log2 fold changes in both datasets. This ensures a comparable gene universe and prevents genes excluded by independent filtering from being treated as non-significant.
+
+```{r}
+# Define the comparable gene universe
+
+jointDiffRes_DEG <- jointDiffRes |>
+  filter(
+    !is.na(padj_vitro),
+    !is.na(padj_vivo),
+    is.finite(log2FoldChange_vitro),
+    is.finite(log2FoldChange_vivo)
+  ) |>
+  mutate(
+    deg_vitro = padj_vitro < alpha &
+      abs(log2FoldChange_vitro) > lfc_cutoff,
+
+    deg_vivo = padj_vivo < alpha &
+      abs(log2FoldChange_vivo) > lfc_cutoff
+  )
+
+dim(jointDiffRes_DEG)
+```
+
+```{r}
+# Significant DEGs within the common gene universe
+
+sig_vitro_shared <- jointDiffRes_DEG$gene_id[
+  jointDiffRes_DEG$deg_vitro
+]
+
+sig_vivo_shared <- jointDiffRes_DEG$gene_id[
+  jointDiffRes_DEG$deg_vivo
+]
+
+length(sig_vitro_shared)
+length(sig_vivo_shared)
+```
+
+Using an FDR threshold of 0.05 and an absolute log2 fold-change threshold greater than 1, 2,174 significant DEGs were identified in vitro and 704 in vivo.
+
+A total of 34,712 genes had available adjusted p-values and finite log2 fold changes in both datasets. Restricting the comparison to this common gene universe resulted in 1,598 significant DEGs in vitro and 632 in vivo. The in vitro dataset shows a larger number of significant DEGs, potentially reflecting differences in experimental design, exposure conditions, biological variability or statistical power.
+
+#### 3.2 DEG overlap between datasets
+
+The overlap between significant DEGs is investigated to identify genes that are significantly differentially expressed in both datasets and genes that are significant in only one dataset within the comparable gene set.
+
+```{r}
+# Significant in both datasets
+
+overlap_genes <- intersect(
+  sig_vitro_shared,
+  sig_vivo_shared
+)
+
+length(overlap_genes)
+```
+
+```{r}
+# Significant only in vitro
+
+only_vitro <- setdiff(
+  sig_vitro_shared,
+  sig_vivo_shared
+)
+
+length(only_vitro)
+```
+
+```{r}
+# Significant only in vivo
+
+only_vivo <- setdiff(
+  sig_vivo_shared,
+  sig_vitro_shared
+)
+
+length(only_vivo)
+```
+
+Summarising the results:
+
+```{r}
+deg_counts <- c(
+  In_vitro = length(sig_vitro_shared),
+  In_vivo = length(sig_vivo_shared),
+  Overlap = length(overlap_genes),
+  Only_vitro = length(only_vitro),
+  Only_vivo = length(only_vivo)
+)
+
+deg_counts
+```
+
+**Visualisation of DEG overlap**
+
+```{r}
+library(VennDiagram)
+library(grid)
+
+grid.newpage()
+
+venn.sets <- draw.pairwise.venn(
+  area1 = length(sig_vitro_shared),
+  area2 = length(sig_vivo_shared),
+  cross.area = length(overlap_genes),
+  category = c("In vitro", "In vivo"),
+  fill = c("olivedrab3", "hotpink1"),
+  alpha = 0.6,
+  lwd = 1.2,
+  cex = 1.2,
+  cat.cex = 1.2,
+  cat.pos = c(-10, 10)
+)
+
+grid.draw(venn.sets)
+```
+
+```{r}
+# Percentage of DEGs shared between datasets
+
+percentage_vitro <- 100 *
+  length(overlap_genes) / length(sig_vitro_shared)
+
+percentage_vivo <- 100 *
+  length(overlap_genes) / length(sig_vivo_shared)
+
+percentage_vitro
+percentage_vivo
+```
+
+A total of 177 significant DEGs were shared between the two datasets, while 1,421 genes were significant only in vitro and 455 only in vivo.
+
+The shared DEGs represent approximately 28.0% of the in vivo DEGs and 11.1% of the in vitro DEGs within the common gene universe. These results suggest that the in vitro model partially reproduces the transcriptional changes observed in smokers.
+
+Differences in statistical significance between the datasets may reflect differences in exposure conditions, experimental design, biological variability or statistical power, rather than exclusively dataset-specific biological responses.
+
+##### **3.2.1 Statistical significance of DEG overlap**
+
+To investigate whether the observed overlap between the two DEG lists was greater than expected by chance, Fisher's exact test was performed using the common gene universe of 34,712 genes.
+
+```{r}
+# Contingency table
+
+overlap_table <- with(
+  jointDiffRes_DEG,
+  table(
+    In_vitro = factor(deg_vitro,
+                      levels = c(FALSE, TRUE)),
+    In_vivo = factor(deg_vivo,
+                     levels = c(FALSE, TRUE))
+  )
+)
+
+overlap_table
+```
+
+```{r}
+# Fisher's exact test
+
+overlap_test <- fisher.test(
+  overlap_table,
+  alternative = "greater"
+)
+
+overlap_test
+```
+
+```{r}
+# Observed and expected overlap
+
+expected_overlap <-
+  length(sig_vitro_shared) *
+  length(sig_vivo_shared) /
+  nrow(jointDiffRes_DEG)
+
+tibble(
+  observed_overlap = length(overlap_genes),
+  expected_overlap = expected_overlap,
+  fold_enrichment = length(overlap_genes) / expected_overlap,
+  odds_ratio = unname(overlap_test$estimate),
+  p_value = overlap_test$p.value
+)
+```
+
+Under the assumption of independence, approximately 29.1 DEGs were expected to overlap between the two datasets. However, 177 shared DEGs were observed, corresponding to approximately 6.08 times the expected overlap.
+
+Fisher's exact test demonstrated significant overrepresentation of shared DEGs (odds ratio = 8.94, p-value = 1.49 × 10⁻⁸⁸). This indicates that genes identified as differentially expressed in vitro are substantially more likely to be differentially expressed in vivo.
+
+Although the in vitro model does not reproduce all transcriptional changes observed in smokers, the overlap is substantially greater than expected under independence, supporting the biological relevance of the experimental model.
+
+#### 3.3 Comparison of expression direction
+
+An overlapping DEG is not necessarily regulated in the same direction in both datasets. Therefore, we investigate whether shared significant genes show concordant or discordant expression changes.
+
+```{r}
+overlap_df <- jointDiffRes_DEG |>
+  filter(gene_id %in% overlap_genes)
+```
+
+```{r}
+overlap_df <- overlap_df |>
+  mutate(
+    direction = case_when(
+      log2FoldChange_vitro > 0 &
+        log2FoldChange_vivo > 0 ~ "Both upregulated",
+
+      log2FoldChange_vitro < 0 &
+        log2FoldChange_vivo < 0 ~ "Both downregulated",
+
+      log2FoldChange_vitro > 0 &
+        log2FoldChange_vivo < 0 ~ "Up vitro, down vivo",
+
+      log2FoldChange_vitro < 0 &
+        log2FoldChange_vivo > 0 ~ "Down vitro, up vivo",
+
+      TRUE ~ "Other"
+    )
+  )
+
+table(overlap_df$direction)
+```
+
+```{r}
+n_concordant <- sum(
+  overlap_df$direction %in%
+    c("Both upregulated", "Both downregulated")
+)
+
+n_concordant
+
+concordance_percentage <- 100 *
+  n_concordant / nrow(overlap_df)
+
+concordance_percentage
+```
+
+```{r}
+# Percentage of in vivo DEGs also showing
+# significant and concordant changes in vitro
+
+concordant_vivo_percentage <-
+  100 * n_concordant / length(sig_vivo_shared)
+
+concordant_vivo_percentage
+```
+
+```{r}
+direction_counts <- overlap_df |>
+  count(direction) |>
+  mutate(
+    percentage = 100 * n / sum(n)
+  )
+
+direction_counts
+```
+
+```{r}
+ggplot(
+  direction_counts,
+  aes(
+    x = reorder(direction, n),
+    y = n,
+    fill = direction
+  )
+) +
+  geom_col(width = 0.7) +
+  geom_text(
+    aes(label = paste0(n, " (",
+                       round(percentage, 1), "%)")),
+    hjust = -0.1,
+    size = 3.5
+  ) +
+  coord_flip() +
+  scale_fill_manual(
+    values = c(
+      "Both upregulated" = "hotpink",
+      "Both downregulated" = "olivedrab",
+      "Up vitro, down vivo" = "grey60",
+      "Down vitro, up vivo" = "grey80"
+    )
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.25))
+  ) +
+  labs(
+    title = "Expression direction of shared DEGs",
+    subtitle = "92.66% directional concordance",
+    x = NULL,
+    y = "Number of genes"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+Among the 177 shared DEGs, 113 were upregulated and 51 were downregulated in both datasets. Only 13 genes showed discordant expression directions. Overall, 164 shared DEGs (92.66%) showed concordant expression changes between the two datasets.
+
+These concordant genes represent approximately 25.95% of the in vivo DEGs within the common gene universe. This suggests that the in vitro model reproduces a subset of the transcriptional changes observed in smokers, with a high degree of directional agreement among shared DEGs.
+
+Discordant expression changes may reflect differences between controlled experimental exposure and the more complex biological conditions associated with smoking in vivo.
+
+#### **3.4 Correlation of log2 fold changes**
+
+While the previous analysis focused on genes that were significantly differentially expressed in both datasets, correlation analysis was performed to assess the overall agreement in transcriptional changes, independently of DEG selection thresholds. Spearman's rank correlation was used to quantify the association between log2 fold changes in the two datasets.
+
+```{r}
+# Retain genes with finite log2 fold changes
+# and valid raw p-values in both datasets
+
+cor_df <- jointDiffRes_valid |>
+  filter(
+    is.finite(log2FoldChange_vitro),
+    is.finite(log2FoldChange_vivo)
+  )
+
+nrow(cor_df)
+```
+
+```{r}
+# Spearman rank correlation
+
+rho <- cor(
+  cor_df$log2FoldChange_vitro,
+  cor_df$log2FoldChange_vivo,
+  method = "spearman"
+)
+
+rho
+```
+
+Across the 49,900 genes with valid differential expression statistics in both datasets, a positive Spearman correlation was observed between the log2 fold changes (ρ = 0.325).
+
+This indicates a modest overall agreement between the transcriptional responses observed in vitro and in vivo. Although shared DEGs showed high directional concordance, the correlation across all genes suggests that the experimental model only partially reproduces the transcriptional response observed in smokers.
+
+### 4. Statistical integration
+
+The objective of this section is to combine statistical evidence from the two datasets and investigate whether integration identifies additional significant genes that were not detected by either individual analysis. Unlike the DEG overlap analysis in Section 3, statistical integration is performed without an additional log2 fold-change threshold, allowing the detection of transcriptional signals with smaller effect sizes.
+
+#### 4.1 Fisher's p-value combination method
+
+```{r}
+range(jointDiffRes_valid$pvalue_vitro)
+range(jointDiffRes_valid$pvalue_vivo)
+
+sum(jointDiffRes_valid$pvalue_vitro == 0)
+sum(jointDiffRes_valid$pvalue_vivo == 0)
+```
+
+```{r}
+jointDiffResAugmented <- jointDiffRes_valid |>
+  rowwise() |>
+  mutate(
+    joint_pval_fisher = metap::sumlog(
+      c(pvalue_vitro, pvalue_vivo)
+    )$p
+  ) |>
+  ungroup()
+```
+
+```{r}
+dim(jointDiffResAugmented)
+
+summary(jointDiffResAugmented$joint_pval_fisher)
+
+sum(is.na(jointDiffResAugmented$joint_pval_fisher))
+```
+
+All 49,900 genes contained valid raw p-values in both datasets, with no input p-values equal to zero. Fisher's method successfully combined the statistical evidence from the two datasets for every gene. No missing combined p-values were generated.
+
+#### 4.2 Multiple-testing correction
+
+Since the integration is performed across 49,900 genes, the combined p-values must be adjusted for multiple testing using the Benjamini–Hochberg procedure.
+
+```{r}
+jointDiffResAugmented <- jointDiffResAugmented |>
+  mutate(
+    padj_vitro_common = p.adjust(
+      pvalue_vitro, method = "BH"
+    ),
+    padj_vivo_common = p.adjust(
+      pvalue_vivo, method = "BH"
+    ),
+    padj_joint = p.adjust(
+      joint_pval_fisher, method = "BH"
+    ),
+    sig_vitro = padj_vitro_common < alpha,
+    sig_vivo = padj_vivo_common < alpha,
+    sig_joint = padj_joint < alpha
+  )
+```
+
+Following Benjamini–Hochberg correction, 16,319 genes were significant in vitro, 3,894 in vivo and 17,651 after Fisher's integration. Integration identified more significant genes than either individual analysis.
+
+The individual DEG counts differ from the previous section because multiple-testing correction was recalculated using the common set of 49,900 genes rather than the original DESeq2 testing sets. Furthermore, no additional log2 fold-change threshold was applied in this section, as the objective is to compare and combine statistical evidence rather than identify genes with large expression changes.
+
+#### 4.3 Identification of jointly significant genes
+
+```{r}
+sig_counts <- c(
+  In_vitro = sum(jointDiffResAugmented$sig_vitro),
+  In_vivo = sum(jointDiffResAugmented$sig_vivo),
+  Joint = sum(jointDiffResAugmented$sig_joint)
+)
+
+sig_counts
+```
+
+```{r}
+unique_joint <- sum(
+  jointDiffResAugmented$sig_joint &
+    !jointDiffResAugmented$sig_vitro &
+    !jointDiffResAugmented$sig_vivo
+)
+
+unique_joint
+```
+
+```{r}
+unique_joint_df <- jointDiffResAugmented |>
+  filter(
+    sig_joint,
+    !sig_vitro,
+    !sig_vivo
+  ) |>
+  arrange(padj_joint)
+```
+
+```{r}
+unique_joint_df |>
+  select(
+    gene_id,
+    gene_name,
+    log2FoldChange_vitro,
+    log2FoldChange_vivo,
+    padj_vitro_common,
+    padj_vivo_common,
+    padj_joint
+  ) |>
+  head(10)
+```
+
+```{r}
+joint_sig_df <- jointDiffResAugmented |>
+  filter(sig_joint)
+
+table(
+  sign(joint_sig_df$log2FoldChange_vitro) ==
+    sign(joint_sig_df$log2FoldChange_vivo)
+)
+```
+
+A total of 1,478 genes were uniquely significant after Fisher's integration, despite not reaching significance in either individual analysis within the common testing universe. Among the 17,651 jointly significant genes, 13,553 showed matching fold-change signs between the two datasets, corresponding to approximately 76.78%. The remaining 4,098 genes showed different fold-change signs.
+
+These results demonstrate that statistical integration can identify additional signals beyond individual differential expression analyses. However, Fisher's method tests the global null hypothesis that a gene is not differentially expressed in either dataset. A significant combined p-value can therefore be driven by strong statistical evidence from one dataset alone. Furthermore, Fisher's method does not account for expression direction. Expression concordance was consequently examined separately to assess the consistency of the transcriptional responses.
+
+Among the 1,478 genes uniquely significant after integration, 1,124 (76.05%) showed concordant expression directions, while 354 (23.95%) showed discordant directions.
+
+Nine of the ten most significant integration-specific genes showed consistent expression changes across the two datasets. For example, TM9SF3 showed similar positive log2 fold changes in both datasets but did not individually reach statistical significance. After integration, its adjusted p-value decreased to 0.0039. Conversely, BAIAP2L2 became significant after integration despite showing opposite expression directions, illustrating the non-directional nature of Fisher's method.
+
+No combined p-values were equal to zero, indicating that no additional numerical handling was required for zero p-values.
+
+```{r}
+# Check expression direction of uniquely significant genes
+
+table(
+  sign(unique_joint_df$log2FoldChange_vitro) ==
+    sign(unique_joint_df$log2FoldChange_vivo)
+)
+
+# Check for exact zero combined p-values
+
+sum(jointDiffResAugmented$joint_pval_fisher == 0)
+```
+
+### 5. Protein–protein interaction network analysis
+
+The objective is to investigate whether smoking-associated genes from the two datasets encode interacting proteins that form biologically meaningful network modules.
+
+#### 5.1 Loading the PPI database
+
+```{r}
+library(igraph)
+library(ggraph)
+library(fgsea)
+library(msigdbr)
+
+load(file = "/home/projects/22140/exercise7_ppi.Rdata")
+```
+
+```{r}
+dim(ppi)
+head(ppi)
+colnames(ppi)
+str(ppi)
+```
+
+```{r}
+# Identify all genes represented in the PPI database
+
+ppi_genes <- unique(c(ppi$from, ppi$to))
+
+length(ppi_genes)
+head(ppi_genes, 10)
+```
+
+```{r}
+length(intersect(
+  jointDiffResAugmented$gene_id,
+  ppi_genes
+))
+```
+
+The PPI database contains 207,024 interaction records involving 15,773 unique genes. The database uses unversioned Ensembl gene identifiers, consistent with the identifiers in both transcriptomic datasets.
+
+A total of 15,358 genes from the integrated results were represented in the PPI database. These genes were retained as eligible candidates for seed selection. Genes absent from the PPI database may include non-protein-coding genes or genes whose protein interactions have not been characterised.
+
+#### 5.2 Seed gene selection
+
+```{r}
+# Restrict the results to genes represented in the PPI
+
+in_ppi <- jointDiffResAugmented |>
+  filter(gene_id %in% ppi_genes)
+
+dim(in_ppi)
+```
+
+```{r}
+# Select the top 100 in vitro genes
+
+top100_vitro <- in_ppi |>
+  arrange(pvalue_vitro) |>
+  slice_head(n = 100) |>
+  pull(gene_id)
+```
+
+```{r}
+# Select the top 100 in vivo genes
+
+top100_vivo <- in_ppi |>
+  arrange(pvalue_vivo) |>
+  slice_head(n = 100) |>
+  pull(gene_id)
+```
+
+```{r}
+top100_overlap <- intersect(
+  top100_vitro,
+  top100_vivo
+)
+
+length(top100_overlap)
+```
+
+```{r}
+seeds <- unique(c(top100_vitro, top100_vivo))
+
+length(seeds)
+```
+
+The top 100 genes from each dataset were selected based on their raw p-values among the genes represented in the PPI database. A total of 28 genes were shared between the two top 100 gene lists. Combining both lists resulted in 172 unique seed genes.
+
+Using the union of the two gene lists allows the network analysis to capture both shared genes and potentially related biological processes involving different genes. Restricting seed selection to the top 100 genes from each dataset limits excessive network expansion and ensures equal representation during initial seed selection.
+
+Seed selection was based on raw p-value ranking rather than an additional fold-change threshold, as the objective was to construct a network representing the strongest statistical signals from both datasets.
+
+#### 5.3 Virtual pulldown
+
+The objective of virtual pulldown is to extract a subnetwork containing the selected seed proteins and their immediate interaction partners. This allows us to identify functional relationships that may not be apparent from the individual differential expression analyses.
+
+```{r}
+g <- graph_from_data_frame(
+  ppi,
+  directed = FALSE
+)
+```
+
+```{r}
+vcount(g)
+ecount(g)
+
+is_simple(g)
+```
+
+```{r}
+if (!is_simple(g)) {
+  g <- simplify(
+    g,
+    remove.multiple = TRUE,
+    remove.loops = TRUE
+  )
+}
+
+vcount(g)
+ecount(g)
+```
+
+```{r}
+seed_neighbors <- ego(
+  graph = g,
+  order = 1,
+  nodes = V(g)[name %in% seeds],
+  mode = "all"
+)
+```
+
+```{r}
+sub_nodes_names <- unique(
+  unlist(lapply(seed_neighbors, as_ids))
+)
+
+g_sub <- induced_subgraph(
+  g,
+  vids = V(g)[name %in% sub_nodes_names]
+)
+```
+
+```{r}
+vcount(g_sub)
+ecount(g_sub)
+```
+
+```{r}
+sum(seeds %in% V(g_sub)$name)
+```
+
+The complete PPI network consists of 15,773 nodes and 207,024 edges. Virtual pulldown was performed using the 172 seed genes and their first-order interaction partners. The resulting subnetwork contained 2,250 nodes and 28,069 edges. All 172 seed genes were retained. Virtual pulldown substantially reduced the original interaction network, allowing the analysis to focus on proteins potentially associated with smoking-related transcriptional changes.
+
+The original PPI network was confirmed to be a simple, undirected graph, containing no self-loops or duplicate edges. Therefore, no additional network simplification was required before downstream analysis.
+
+#### 5.4 Network filtering and visualisation
+
+```{r}
+filter_virtual_pulldown <- function(
+    subGraph, parentGraph, cutoff) {
+
+  if (is.null(V(subGraph)$name) ||
+      is.null(V(parentGraph)$name))
+    stop("Both graphs must have vertex name attributes.")
+
+  mode <- "all"
+
+  vn <- V(subGraph)$name
+
+  deg_full <- degree(
+    parentGraph, v = vn, mode = mode
+  )
+
+  deg_internal <- degree(
+    subGraph, mode = mode
+  )
+
+  res <- data.frame(
+    node = vn,
+    deg_internal = deg_internal,
+    deg_full = deg_full,
+    frac_internal = ifelse(
+      deg_full > 0,
+      deg_internal / deg_full,
+      NA_real_
+    ),
+    stringsAsFactors = FALSE
+  )
+
+  nodes_to_keep <- res$node[
+    !is.na(res$frac_internal) &
+      res$frac_internal >= cutoff
+  ]
+
+  filteredSubGraph <- induced_subgraph(
+    subGraph,
+    vids = V(subGraph)[name %in% nodes_to_keep]
+  )
+
+  V(filteredSubGraph)$frac_internal <-
+    res$frac_internal[
+      match(V(filteredSubGraph)$name, res$node)
+    ]
+
+  filteredSubGraph
+}
+```
+
+```{r}
+g_filt <- filter_virtual_pulldown(
+  g_sub,
+  g,
+  cutoff = 0.2
+)
+```
+
+```{r}
+net_size <- function(g) {
+  c(
+    nodes = vcount(g),
+    edges = ecount(g)
+  )
+}
+
+network_sizes <- rbind(
+  Full_PPI = net_size(g),
+  Unfiltered_pulldown = net_size(g_sub),
+  Filtered_pulldown = net_size(g_filt)
+)
+
+network_sizes
+```
+
+```{r}
+sum(seeds %in% V(g_filt)$name)
+```
+
+```{r}
+V(g_filt)$role <- case_when(
+  V(g_filt)$name %in% top100_overlap ~ "Shared seed",
+
+  V(g_filt)$name %in% top100_vitro ~ "In vitro seed",
+
+  V(g_filt)$name %in% top100_vivo ~ "In vivo seed",
+
+  TRUE ~ "Neighbour"
+)
+
+table(V(g_filt)$role)
+```
+
+```{r}
+set.seed(42)
+
+ggraph(g_filt, layout = "fr") +
+  geom_edge_link(alpha = 0.08) +
+  geom_node_point(
+    aes(color = role),
+    size = 1.5
+  ) +
+  scale_color_manual(
+    values = c(
+      "In vitro seed" = "olivedrab3",
+      "In vivo seed" = "hotpink1",
+      "Shared seed" = "purple",
+      "Neighbour" = "grey70"
+    )
+  ) +
+  labs(
+    title = "Smoking-associated PPI network",
+    subtitle = "Filtered virtual pulldown",
+    color = "Protein role"
+  ) +
+  theme_void()
+```
+
+Applying an internal connectivity cutoff of 0.2 reduced the virtual pulldown network from 2,250 to 2,100 nodes and from 28,069 to 26,341 edges. All 172 seed genes were retained after filtering. The filtered network consists of 72 in vitro-specific seeds, 72 in vivo-specific seeds, 28 shared seeds and 1,928 neighbouring proteins. Network visualisation revealed a densely interconnected central region containing seed genes from both datasets. Due to the complexity of the network, clustering is required to identify individual functional modules and investigate their association with smoking-related transcriptional changes.
+
+### 6. Network clustering
+
+The objective of network clustering is to identify communities of interconnected proteins within the filtered PPI network and investigate whether these communities are associated with differential expression in the two datasets.
+
+#### 6.1 Louvain clustering
+
+Louvain identifies communities by optimising modularity, which evaluates whether nodes are more interconnected within communities than expected under a reference network model.
+
+```{r}
+set.seed(42)
+
+cl <- cluster_louvain(
+  g_filt,
+  weights = NULL,
+  resolution = 0.4
+)
+
+V(g_filt)$cluster <- factor(membership(cl))
+```
+
+```{r}
+# Number of clusters
+
+length(cl)
+
+# Number of proteins in each cluster
+
+n_clusters <- sort(
+  table(V(g_filt)$cluster),
+  decreasing = TRUE
+)
+
+n_clusters
+```
+
+```{r}
+cluster_vec <- membership(cl)
+
+clusters_df <- data.frame(
+  gene_id = names(cluster_vec),
+  cluster = as.integer(cluster_vec),
+  stringsAsFactors = FALSE
+)
+
+dim(clusters_df)
+head(clusters_df)
+```
+
+```{r}
+set.seed(42)
+
+ggraph(g_filt, layout = "fr") +
+  geom_edge_link(alpha = 0.08) +
+  geom_node_point(
+    aes(color = cluster),
+    size = 1.5
+  ) +
+  labs(
+    title = "Louvain clustering of the PPI network",
+    subtitle = "Resolution = 0.4",
+    color = "Cluster"
+  ) +
+  theme_void()
+```
+
+Louvain clustering was performed using a resolution parameter of 0.4, resulting in 23 network clusters. Cluster 1 was the largest community, containing 1,019 proteins, followed by clusters 2 and 6, containing 297 and 239 proteins, respectively. The identified clusters varied substantially in size, reflecting the modular organisation of the PPI network. Further enrichment analysis was performed to identify which clusters were associated with smoking-related differential gene expression.
+
+#### 6.2 Cluster-level enrichment
+
+Identifying network clusters alone does not tell us which clusters are relevant to cigarette smoke exposure. We therefore test whether each cluster contains more statistically significant genes than expected relative to the rest of the eligible network.
+
+The significant gene lists were obtained from Section 4 using Benjamini–Hochberg correction within the common testing universe, without an additional log2 fold-change threshold. This ensures consistency between the individual and combined statistical analyses used for network enrichment.
+
+```{r}
+sig_de_vitro <- jointDiffResAugmented$gene_id[
+  jointDiffResAugmented$sig_vitro
+]
+
+sig_de_vivo <- jointDiffResAugmented$gene_id[
+  jointDiffResAugmented$sig_vivo
+]
+
+sig_joint <- jointDiffResAugmented$gene_id[
+  jointDiffResAugmented$sig_joint
+]
+```
+
+```{r}
+universe <- intersect(
+  clusters_df$gene_id,
+  jointDiffResAugmented$gene_id
+)
+
+length(universe)
+```
+
+```{r}
+enrich_method <- function(
+    sig_set, clusters_df, min_size = 10) {
+
+  res <- lapply(
+    sort(unique(clusters_df$cluster)),
+    function(k) {
+
+      # Eligible genes within the cluster
+      genes_cl <- intersect(
+        clusters_df$gene_id[
+          clusters_df$cluster == k
+        ],
+        universe
+      )
+
+      # Skip small clusters
+      if (length(genes_cl) < min_size)
+        return(NULL)
+
+      # Eligible genes outside the cluster
+      other <- setdiff(universe, genes_cl)
+
+      # Contingency table
+      a <- sum(genes_cl %in% sig_set)
+      b <- length(genes_cl) - a
+      c <- sum(other %in% sig_set)
+      d <- length(other) - c
+
+      # Fisher's exact test
+      ft <- fisher.test(
+        matrix(c(a, b, c, d),
+               nrow = 2,
+               byrow = TRUE),
+        alternative = "greater"
+      )
+
+      data.frame(
+        cluster = k,
+        size = length(genes_cl),
+        a, b, c, d,
+        pval = ft$p.value,
+        odds = unname(ft$estimate)
+      )
+    }
+  )
+
+  res <- bind_rows(res)
+
+  if (nrow(res) > 0) {
+    res <- res |>
+      mutate(
+        padj = p.adjust(pval, method = "BH")
+      )
+  }
+
+  res
+}
+```
+
+```{r}
+res_vitro_cl <- enrich_method(
+  sig_de_vitro,
+  clusters_df
+) |>
+  mutate(method = "In vitro")
+
+res_vivo_cl <- enrich_method(
+  sig_de_vivo,
+  clusters_df
+) |>
+  mutate(method = "In vivo")
+
+res_joint_cl <- enrich_method(
+  sig_joint,
+  clusters_df
+) |>
+  mutate(method = "Fisher combined")
+```
+
+```{r}
+enrich_all <- bind_rows(
+  res_vitro_cl,
+  res_vivo_cl,
+  res_joint_cl
+)
+
+print(enrich_all)
+```
+
+```{r}
+enrich_all |>
+  filter(padj < alpha) |>
+  arrange(method, padj) |>
+  print()
+```
+
+A total of 2,058 network genes had available statistical results in both datasets and were used as the background for cluster-level enrichment. Fourteen clusters met the minimum size requirement of ten eligible genes. Cluster 1 was significantly enriched for in vitro DEGs (OR = 1.48, FDR = 9.30 × 10⁻⁵) and jointly significant genes (OR = 1.55, FDR = 1.95 × 10⁻⁵).
+
+No clusters were significantly enriched for in vivo genes after multiple-testing correction. Statistical integration did not identify additional significantly enriched clusters, although Cluster 1 showed a higher odds ratio and a lower adjusted p-value in the combined analysis than in the individual in vitro analysis. Cluster 1 was therefore selected for functional interpretation using GO enrichment analysis.
+
+The absence of significant in vivo cluster enrichment does not exclude biological relevance but may reflect differences in statistical power, biological variability or the distribution of significant genes across the network.
+
+Since the PPI network was constructed using genes selected from the same differential expression analyses, cluster-level enrichment is not independent of the initial seed selection. These results should therefore be considered exploratory rather than independent validation of smoking-associated transcriptional changes.
+
+#### **6.3 Visualisation of cluster-level enrichment**
+
+```{r}
+plot_df <- enrich_all |>
+  mutate(
+    mlog10_padj = -log10(padj),
+    cluster = as.factor(cluster)
+  )
+```
+
+```{r}
+cl_order <- plot_df |>
+  group_by(cluster) |>
+  summarize(
+    best_padj = min(padj, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(best_padj) |>
+  pull(cluster)
+
+plot_df$cluster <- factor(
+  plot_df$cluster,
+  levels = rev(cl_order)
+)
+
+plot_df$method <- factor(
+  plot_df$method,
+  levels = c(
+    "In vitro",
+    "In vivo",
+    "Fisher combined"
+  )
+)
+```
+
+```{r}
+ggplot(plot_df, aes(x = method, y = cluster)) +
+  geom_point(
+    aes(size = odds, fill = mlog10_padj),
+    shape = 21,
+    alpha = 0.9,
+    stroke = 0.2
+  ) +
+  scale_size_area(
+    name = "Odds ratio",
+    max_size = 7
+  ) +
+  scale_fill_viridis_c(
+  name = "-log10(FDR)"
+  ) +
+  labs(
+    title = "Differential expression enrichment by cluster",
+    x = NULL,
+    y = "Cluster ID"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    panel.grid.minor = element_blank(),
+    axis.text.y = element_text(size = 8),
+    legend.position = "bottom",
+    legend.box = "vertical"
+  )
+```
+
+The cluster enrichment dot plot shows that Cluster 1 is significantly enriched for in vitro and jointly significant genes, whereas no clusters show significant enrichment for in vivo DEGs alone. Although Cluster 12 has a higher odds ratio in the joint analysis, its enrichment is not statistically significant after multiple-testing correction. Cluster 1 was therefore selected for further functional characterisation.
+
+### 7. Functional interpretation of network clusters
+
+Now that we have identified a statistically relevant network cluster, we need to determine which biological processes its proteins are involved in.
+
+#### 7.1 GO enrichment analysis
+
+We will perform Overrepresentation Analysis (ORA) using `fora()` from the `fgsea` package, exactly as demonstrated in the course.
+
+The objective of this analysis is to characterise the biological functions represented within Cluster 1 relative to the rest of the filtered PPI network. Unlike DEG-based ORA, this analysis includes all proteins belonging to the cluster, including interaction partners that are not necessarily differentially expressed.
+
+```{r}
+BP_df <- msigdbr(
+  species = "human",
+  category = "C5",
+  subcategory = "GO:BP"
+)
+
+BP_list <- split(
+  BP_df$ensembl_gene,
+  BP_df$gs_name
+)
+
+length(BP_list)
+```
+
+```{r}
+target <- clusters_df |>
+  filter(cluster == 1) |>
+  pull(gene_id)
+
+background <- unique(clusters_df$gene_id)
+
+length(target)
+length(background)
+```
+
+```{r}
+BP_gsea <- fora(
+  BP_list,
+  target,
+  background
+)
+```
+
+```{r}
+BP_sig <- BP_gsea |>
+  filter(padj < alpha) |>
+  arrange(padj, pval)
+
+nrow(BP_sig)
+```
+
+```{r}
+top10_bp <- head(
+  BP_gsea[order(BP_gsea$padj, BP_gsea$pval), ],
+  10
+)
+
+print(
+  as.data.frame(top10_bp) |>
+    select(
+      pathway,
+      pval,
+      padj,
+      overlap,
+      size
+    ),
+  row.names = FALSE
+)
+```
+
+```{r}
+top10_bp$overlapGenes
+```
+
+A total of 7,658 GO biological process gene sets were retrieved using msigdbr. Overrepresentation analysis was performed using the 1,019 genes in Cluster 1 as the target and all 2,100 network genes as the background. A total of 740 GO biological processes were significantly enriched at FDR \< 0.05.
+
+The most significantly enriched processes were associated with receptor-mediated signalling, protein phosphorylation, cell migration, protein metabolism and proteolysis. Several enriched GO terms represent closely related biological functions, suggesting that Cluster 1 is predominantly associated with cellular signalling and regulation.
+
+#### 7.2 Biological interpretation
+
+**Biological interpretation:**
+
+The functional characterisation of Cluster 1 revealed three major biological themes: receptor-mediated signalling, regulation of protein activity through phosphorylation and other modifications, and cell migration. These processes are relevant to airway epithelial biology, particularly cellular responses to environmental stimuli, tissue damage and epithelial repair. Cigarette smoke exposure may interfere with these regulatory mechanisms and contribute to altered epithelial function.
+
+However, the GO enrichment analysis characterises the functional composition of the network module rather than directly demonstrating smoke-induced regulation of these biological processes. Moreover, ORA does not provide information about the direction of regulation. Cluster 1 was significantly enriched for in vitro and Fisher-combined significant genes, but not for in vivo genes alone. Therefore, its relevance to smoking-associated transcriptional changes in vivo requires further investigation through comparison with the functional and isoform-level analyses. The network results should be considered exploratory, since the network was constructed using genes selected from the same differential expression analyses.
+
+### 8. Integration with isoform-level and functional results
+
+### 9. Overall conclusion and limitations
