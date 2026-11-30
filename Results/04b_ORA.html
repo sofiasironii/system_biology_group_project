@@ -334,15 +334,15 @@ Specify the column types or set `show_col_types = FALSE` to quiet this message.
 <h2 class="anchored" data-anchor-id="top-10-enriched-go-terms">Top 10 enriched GO terms</h2>
 <p>The top 10 enriched GO Biological Process terms are selected for each dataset by ranking the ORA results according to adjusted p-value, using the raw p-value as a secondary criterion. This allowed the identification of the biological processes showing the strongest statistical evidence of overrepresentation among the significant DEGs.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>top10_135188 <span class="ot">&lt;-</span> <span class="fu">head</span>(</span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  ora_135188[<span class="fu">order</span>(ora_135188<span class="sc">$</span>padj, ora_135188<span class="sc">$</span>pval), ],</span>
-<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  <span class="dv">10</span></span>
-<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>top10_135188 <span class="ot">&lt;-</span> ora_135188 <span class="sc">|&gt;</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(padj <span class="sc">&lt;</span> <span class="fl">0.05</span>) <span class="sc">|&gt;</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(padj, pval) <span class="sc">|&gt;</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_head</span>(<span class="at">n =</span> <span class="dv">10</span>)</span>
 <span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>top10_130967 <span class="ot">&lt;-</span> <span class="fu">head</span>(</span>
-<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>  ora_130967[<span class="fu">order</span>(ora_130967<span class="sc">$</span>padj, ora_130967<span class="sc">$</span>pval), ],</span>
-<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>  <span class="dv">10</span></span>
-<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>top10_130967 <span class="ot">&lt;-</span> ora_130967 <span class="sc">|&gt;</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(padj <span class="sc">&lt;</span> <span class="fl">0.05</span>) <span class="sc">|&gt;</span></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(padj, pval) <span class="sc">|&gt;</span></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_head</span>(<span class="at">n =</span> <span class="dv">10</span>)</span>
 <span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>top10_135188</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
@@ -449,8 +449,8 @@ Specify the column types or set `show_col_types = FALSE` to quiet this message.
 10:     25.847866</code></pre>
 </div>
 </div>
-<p>ORA results highlighted different biological processes in the two datasets. In GSE135188 (in vitro), enriched GO terms were mainly associated with epithelial cell differentiation, keratinization, cell adhesion and lipid metabolism, reflecting changes in processes related to the organization and function of airway epithelial cells. In contrast, GSE130967 (in vivo) showed enrichment primarily in xenobiotic metabolism and glucuronidation, suggesting an involvement of cellular mechanisms responsible for processing and eliminating foreign compounds.</p>
-<p>Overall, the results suggest differences between the transcriptional responses observed in experimentally exposed epithelial cells and those found in smokers.</p>
+<p>ORA results highlighted different biological processes in the two datasets. In GSE135188 (in vitro), enriched GO terms were mainly associated with epithelial cell differentiation, keratinization, biological adhesion and lipid metabolism, reflecting changes in processes related to the organization and function of airway epithelial cells. In contrast, GSE130967 (in vivo) showed enrichment primarily in xenobiotic metabolism, flavonoid metabolism and other metabolic processes, suggesting the involvement of cellular mechanisms related to the processing of foreign compounds.</p>
+<p>Overall, these results suggest differences between the transcriptional responses observed in experimentally exposed epithelial cells and those found in smokers.</p>
 </section>
 <section id="common-go-processes" class="level2">
 <h2 class="anchored" data-anchor-id="common-go-processes">Common GO processes</h2>

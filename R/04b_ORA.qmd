@@ -170,15 +170,15 @@ To quantify the degree of overrepresentation, a relative risk (enrichment score)
 The top 10 enriched GO Biological Process terms are selected for each dataset by ranking the ORA results according to adjusted p-value, using the raw p-value as a secondary criterion. This allowed the identification of the biological processes showing the strongest statistical evidence of overrepresentation among the significant DEGs.
 
 ```{r}
-top10_135188 <- head(
-  ora_135188[order(ora_135188$padj, ora_135188$pval), ],
-  10
-)
+top10_135188 <- ora_135188 |>
+  filter(padj < 0.05) |>
+  arrange(padj, pval) |>
+  slice_head(n = 10)
 
-top10_130967 <- head(
-  ora_130967[order(ora_130967$padj, ora_130967$pval), ],
-  10
-)
+top10_130967 <- ora_130967 |>
+  filter(padj < 0.05) |>
+  arrange(padj, pval) |>
+  slice_head(n = 10)
 
 top10_135188
 ```
@@ -187,9 +187,9 @@ top10_135188
 top10_130967
 ```
 
-ORA results highlighted different biological processes in the two datasets. In GSE135188 (in vitro), enriched GO terms were mainly associated with epithelial cell differentiation, keratinization, cell adhesion and lipid metabolism, reflecting changes in processes related to the organization and function of airway epithelial cells. In contrast, GSE130967 (in vivo) showed enrichment primarily in xenobiotic metabolism and glucuronidation, suggesting an involvement of cellular mechanisms responsible for processing and eliminating foreign compounds.
+ORA results highlighted different biological processes in the two datasets. In GSE135188 (in vitro), enriched GO terms were mainly associated with epithelial cell differentiation, keratinization, biological adhesion and lipid metabolism, reflecting changes in processes related to the organization and function of airway epithelial cells. In contrast, GSE130967 (in vivo) showed enrichment primarily in xenobiotic metabolism, flavonoid metabolism and other metabolic processes, suggesting the involvement of cellular mechanisms related to the processing of foreign compounds.
 
-Overall, the results suggest differences between the transcriptional responses observed in experimentally exposed epithelial cells and those found in smokers.
+Overall, these results suggest differences between the transcriptional responses observed in experimentally exposed epithelial cells and those found in smokers.
 
 ## Common GO processes
 
