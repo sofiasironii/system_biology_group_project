@@ -3,18 +3,18 @@ title: "03_isoform_analysis"
 format: html
 ---
 
-## Isoform-level analysis
+## Isoform-level analysis (built on the week 6 DEXSeq exercise)
 
-### Settings: our group's objects 
+### Settings: our group's objects (from 01_load_data.qmd)
 
-Reads the files saved by `01_load_data.qmd`. If a column
+Reads the files saved by `01_load_data.qmd` (run that once first). If a column
 below is wrong, the error message will list the columns that do exist.
 
 ```{r settings}
 library(DEXSeq)
 library(DESeq2)
 library(tidyverse)
-options(bitmapType = "cairo")   # plots on server without a screen
+options(bitmapType = "cairo")   # plots on the server without a screen
 
 alpha     <- 0.05
 dIFcutoff <- 0.1    # isoform switch = FDR < 0.05 and |dIF| > 0.1 (Vitting-Seerup et al. 2017)
@@ -22,25 +22,29 @@ bpp       <- BiocParallel::MulticoreParam(4)   # DEXSeq on 4 cores (be nice to t
 outDir    <- here::here("results", "person3")
 dir.create(outDir, showWarnings = FALSE, recursive = TRUE)
 
-# Files saved by 01_load_data.qmd (same paths as in that script)
+# Files saved by 01_load_data.qmd and the 02_ (DESeq2) scripts.
+# here::here() = top folder of the project, i.e. the same as "../Data/" in the 02_ files.
+dataDir <- here::here("Data")
+
 inVitro <- list(name = "GSE135188",
-                counts = readRDS("Data/raw/data_in_vitro_iso.rds"),
-                meta   = readRDS("Data/raw/metadata_in_vitro.rds"),
+                counts      = readRDS(file.path(dataDir, "raw", "data_in_vitro_iso.rds")),
+                meta        = readRDS(file.path(dataDir, "raw", "metadata_in_vitro.rds")),
+                deseq2File  = file.path(dataDir, "CS_vs_Air_all_DEG_results.csv"),  # Person 1
                 conditionCol = "treatment",     # air / CS
-                covariate = "donor",            # same donor in both conditions
-                paired = TRUE)
+                covariates  = c("donor"),       # same as Person 1 (~ donor + treatment)
+                pairCol     = "donor")          # same donor in both conditions -> paired dIF
 
 inVivo  <- list(name = "GSE130967",
-                counts = readRDS("Data/raw/data_in_vivo_iso.rds"),
-                meta   = readRDS("Data/raw/metadata_in_vivo.rds"),
+                counts      = readRDS(file.path(dataDir, "raw", "data_in_vivo_iso.rds")),
+                meta        = readRDS(file.path(dataDir, "raw", "metadata_in_vivo.rds")),
+                deseq2File  = file.path(dataDir, "results_in_vivo_df.rds"),    # Person 2
                 conditionCol = "smoking",       # nonsmoker / smoker
-                covariate = "sex",
-                paired = FALSE)
+                covariates  = c("sex", "age"),  # same as Person 2 (~ sex + age_scaled + smoking)
+                pairCol     = NULL)
 
 isoInfo <- as.data.frame(read_rds(paste0('/home/projects/22140/exam_data/',
                          'Homo_sapiens.GRCh38.107.chr_patch_hapl_scaff_tx_info.Rds')))
 if (!"isoform_id" %in% colnames(isoInfo)) isoInfo$isoform_id <- isoInfo$transcript_id
-if (!"gene_name"  %in% colnames(isoInfo)) isoInfo$gene_name  <- isoInfo$gene_id
 ```
 
 ### Helper: line up counts and metadata
@@ -51,31 +55,18 @@ prepData <- function(d) {
   idCol <- intersect(c("isoform_id", "transcript_id"), colnames(counts))
   if (length(idCol)) { rownames(counts) <- counts[[idCol[1]]]; counts[[idCol[1]]] <- NULL }
 
+  # 01_load_data.qmd stores sample IDs as row names and already orders the levels
+  # (air before CS, nonsmoker before smoker), so the first level is the reference
   meta <- as.data.frame(d$meta)
-  # find the metadata column that holds the sample names of the count matrix
-  hits <- sapply(meta, function(x) sum(as.character(x) %in% colnames(counts)))
-  if (length(hits) && max(hits) > 0) {
-    meta$sample_id <- as.character(meta[[names(which.max(hits))]])
-  } else if (any(rownames(meta) %in% colnames(counts))) {
-    meta$sample_id <- rownames(meta)
-  } else stop(d$name, ": no metadata column matches the sample names of the counts")
+  meta$sample_id <- rownames(meta)
   meta <- meta[meta$sample_id %in% colnames(counts), ]
-  for (col in c(d$conditionCol, d$covariate)) if (!col %in% colnames(meta))
-    stop(d$name, ": column '", col, "' not in metadata. Columns are: ",
-         paste(colnames(meta), collapse = ", "))
-  meta <- meta[complete.cases(meta[, c(d$conditionCol, d$covariate), drop = FALSE]), ]
-
-  # condition: control (air / non-smoker) as reference level
-  lv <- unique(as.character(meta[[d$conditionCol]]))
-  if (length(lv) != 2) stop(d$name, ": '", d$conditionCol, "' has ", length(lv),
-                            " groups (", paste(lv, collapse = ", "), "), need exactly 2")
-  ref <- lv[grepl("air|non|control|ctrl|never", lv, ignore.case = TRUE)][1]
-  if (is.na(ref)) ref <- lv[1]
-  meta$condition <- factor(meta[[d$conditionCol]], levels = c(ref, setdiff(lv, ref)))
-  meta$cov <- if (is.null(d$covariate)) NA else factor(meta[[d$covariate]])
+  meta <- meta[complete.cases(meta[, c(d$conditionCol, d$covariates), drop = FALSE]), ]
+  meta$condition <- droplevels(factor(meta[[d$conditionCol]]))
+  for (cv in d$covariates)   # numeric (age) is scaled like age_scaled in 02_, others are factors
+    meta[[cv]] <- if (is.numeric(meta[[cv]])) as.numeric(scale(meta[[cv]])) else droplevels(factor(meta[[cv]]))
   cat(d$name, ": reference =", levels(meta$condition)[1],
-      ", case =", levels(meta$condition)[2], "\n")
-  if (is.null(d$covariate)) print(table(meta$condition)) else print(table(meta$condition, meta$cov))
+      ", case =", levels(meta$condition)[2], ",", nrow(meta), "samples\n")
+  print(table(meta$condition))
 
   counts <- round(as.matrix(counts[, meta$sample_id]))
   list(counts = counts, meta = meta)
@@ -89,40 +80,37 @@ runIsoformAnalysis <- function(d) {
   name <- d$name
   x <- prepData(d); isoCounts <- x$counts; meta <- x$meta
   ref <- levels(meta$condition)[1]; case <- levels(meta$condition)[2]
-  hasCov <- !is.null(d$covariate)
+  covs <- d$covariates
+  shapeVar <- covs[!sapply(meta[covs], is.numeric)][1]   # first factor covariate, for the PCA
 
   ## ---- Filtering: >= 10 reads in >= 3 samples, genes with >= 2 isoforms ----
   txInfo <- isoInfo[match(rownames(isoCounts), isoInfo$isoform_id), ]
   if (mean(!is.na(txInfo$gene_id)) < 0.5)
     stop(name, ": isoform IDs do not match isoInfo. Compare head(rownames(counts)) with ",
          "head(isoInfo$isoform_id); columns of isoInfo: ", paste(colnames(isoInfo), collapse = ", "))
-  geneCounts <- rowsum(isoCounts[!is.na(txInfo$gene_id), ],
-                       txInfo$gene_id[!is.na(txInfo$gene_id)])   # for DESeq2 below
   keep <- !is.na(txInfo$gene_id) & rowSums(isoCounts >= 10) >= 3
   isoCounts <- isoCounts[keep, ]; txInfo <- txInfo[keep, ]
   multiIso <- txInfo$gene_id %in% names(which(table(txInfo$gene_id) >= 2))
   isoCounts <- isoCounts[multiIso, ]; txInfo <- txInfo[multiIso, ]
   cat(name, ":", nrow(isoCounts), "isoforms in", length(unique(txInfo$gene_id)), "genes tested\n")
 
-  ## QC: isoform-level PCA (condition vs donor) 
+  ## ---- QC: isoform-level PCA (condition vs donor) ---------------------------
   vsd <- varianceStabilizingTransformation(DESeqDataSetFromMatrix(isoCounts, meta, design = ~ 1), blind = TRUE)
-  p <- plotPCA(vsd, intgroup = if (hasCov) c("condition", "cov") else "condition",
-               returnData = TRUE)
+  p <- plotPCA(vsd, intgroup = na.omit(c("condition", shapeVar)), returnData = TRUE)
   pv <- round(100 * attr(p, "percentVar"))
   pcaPlot <- ggplot(p, aes(PC1, PC2, colour = condition)) +
-    { if (hasCov) geom_point(aes(shape = cov), size = 3) else geom_point(size = 3) } +
+    { if (!is.na(shapeVar)) geom_point(aes(shape = .data[[shapeVar]]), size = 3) else geom_point(size = 3) } +
     labs(x = paste0("PC1 (", pv[1], "%)"), y = paste0("PC2 (", pv[2], "%)"),
-         shape = d$covariate, title = paste(name, "- isoform-level PCA")) +
+         shape = shapeVar, title = paste(name, "- isoform-level PCA")) +
     theme_minimal()
   print(pcaPlot)
   ggsave(file.path(outDir, paste0(name, "_isoform_PCA.png")), pcaPlot, width = 6, height = 5, bg = "white")
 
-  ## DEXSeq 
-  covTerm  <- if (hasCov) " + cov:exon" else ""
+  ## ---- DEXSeq (as in the exercise, confounder in both models) ---------------
+  covTerm  <- paste0(" + ", covs, ":exon", collapse = "")   # each confounder interacts with exon
   fullF    <- as.formula(paste0("~ sample + exon + condition:exon", covTerm))
   reducedF <- as.formula(paste0("~ sample + exon", covTerm))
-  sampleData <- data.frame(condition = meta$condition, row.names = meta$sample_id)
-  if (hasCov) sampleData$cov <- meta$cov
+  sampleData <- data.frame(meta[, c("condition", covs), drop = FALSE], row.names = meta$sample_id)
 
   # DEXSeq is slow: reuse the saved result if it exists (delete the .rds to re-run)
   cacheFile <- file.path(outDir, paste0(name, "_dexseqResult.rds"))
@@ -142,13 +130,14 @@ runIsoformAnalysis <- function(d) {
   sigIso <- dexseqResult[!is.na(dexseqResult$padj) & dexseqResult$padj < alpha, ]
   cat("Significant isoforms:", nrow(sigIso), " genes:", length(unique(sigIso$groupID)), "\n")
 
-  ## Isoform fraction (IF) and dIF
+  ## ---- Isoform fraction (IF) and dIF ---------------------------------------
   geneTot <- rowsum(isoCounts, txInfo$gene_id)[txInfo$gene_id, ]
   IF <- isoCounts / geneTot
-  if (d$paired) {   # mean over donors of the within-donor difference
-    dIF <- rowMeans(sapply(levels(meta$cov), function(dn)
-      rowMeans(IF[, meta$cov == dn & meta$condition == case, drop = FALSE]) -
-      rowMeans(IF[, meta$cov == dn & meta$condition == ref,  drop = FALSE])), na.rm = TRUE)
+  if (!is.null(d$pairCol)) {   # mean over donors of the within-donor difference
+    pr <- meta[[d$pairCol]]
+    dIF <- rowMeans(sapply(unique(pr), function(dn)
+      rowMeans(IF[, pr == dn & meta$condition == case, drop = FALSE]) -
+      rowMeans(IF[, pr == dn & meta$condition == ref,  drop = FALSE])), na.rm = TRUE)
   } else {
     dIF <- rowMeans(IF[, meta$condition == case], na.rm = TRUE) -
            rowMeans(IF[, meta$condition == ref],  na.rm = TRUE)
@@ -161,7 +150,7 @@ runIsoformAnalysis <- function(d) {
     left_join(isoInfo %>% distinct(gene_id, .keep_all = TRUE) %>% dplyr::select(gene_id, gene_name),
               by = "gene_id")
 
-  ## Isoform switches
+  ## ---- Isoform switches ----------------------------------------------------
   # gene with a switching isoform AND another isoform moving the opposite way
   switches <- isoRes %>% group_by(gene_id) %>%
     filter(any(switching), any(dIF > dIFcutoff), any(dIF < -dIFcutoff)) %>%
@@ -199,18 +188,16 @@ runIsoformAnalysis <- function(d) {
     ggsave(file.path(outDir, paste0(name, "_top_switches.png")), topPlot, width = 9, height = 6, bg = "white")
   }
 
-  ## Gene-level summary (code from exercise)
+  ## ---- Gene-level summary (exercise code) ----------------------------------
   dexseqResultGene <- isoRes %>% filter(!is.na(stat)) %>%
     group_by(gene_id) %>% slice_min(order_by = pvalue, n = 1, with_ties = FALSE) %>%
     ungroup() %>% mutate(padj = p.adjust(pvalue, method = "fdr"))
 
-  ## Gene-level DESeq2 with the same design, then compare (exercise code) --
-  geneCounts <- geneCounts[rowSums(geneCounts >= 10) >= 3, ]
-  dds <- DESeqDataSetFromMatrix(geneCounts, meta,
-                                design = if (hasCov) ~ cov + condition else ~ condition)
-  deseq2Res <- as.data.frame(results(DESeq(dds, quiet = TRUE),
-                                     contrast = c("condition", case, ref))) %>%
-    rownames_to_column("gene_id")
+  ## ---- Compare with our teammates' DESeq2 results (exercise code) ----------
+  # Person 1 saved a .csv (gene IDs in the first column), Person 2 an .rds
+  deseq2Res <- if (grepl("\\.csv$", d$deseq2File)) read.csv(d$deseq2File, row.names = 1) else
+    as.data.frame(readRDS(d$deseq2File))
+  if (!"gene_id" %in% colnames(deseq2Res)) deseq2Res <- rownames_to_column(deseq2Res, "gene_id")
 
   both <- inner_join(
     dexseqResultGene %>% transmute(gene_id, pvalue_dexseq = pvalue, dex_sig = padj < alpha),
