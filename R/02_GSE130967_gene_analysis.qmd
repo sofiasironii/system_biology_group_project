@@ -48,7 +48,7 @@ all(rownames(metadata_vivo) == colnames(gene_counts_vivo_filt))
 dds <- DESeqDataSetFromMatrix(countData = gene_counts_vivo_filt, colData = metadata_vivo, design = ~ smoking)
 
 #normalize data
-vsd <-  vst(dds, blind = TRUE)
+vsd <-  vst(dds, blind = FALSE)
 plotPCA(vsd, intgroup = "smoking") +
   scale_color_manual(values = c("nonsmoker" = "maroon", "smoker" = "blue4")) +
   labs(title = "PCA: Smokers vs Non-smokers") +
@@ -168,7 +168,7 @@ ggplot(volcano_dataframe, aes(x = log2FoldChange, y = mlog10padj, color = status
 ```
 
 ```{r}
-rld_adjusted <- vst(dds_adjusted, blind = TRUE)
+rld_adjusted <- vst(dds_adjusted, blind = FALSE)
 top_ids <- head(degs$gene_id, 30)
 mat_top <- assay(rld_adjusted)[top_ids, ]
 rownames(mat_top) <- degs$gene_name[match(top_ids, degs$gene_id)]
