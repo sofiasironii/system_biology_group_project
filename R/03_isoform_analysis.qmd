@@ -19,7 +19,7 @@ options(bitmapType = "cairo")   # plots on the server without a screen
 alpha     <- 0.05
 dIFcutoff <- 0.1    # isoform switch = FDR < 0.05 and |dIF| > 0.1 (Vitting-Seerup et al. 2017)
 bpp       <- BiocParallel::MulticoreParam(4)   # DEXSeq on 4 cores (be nice to the shared server)
-outDir    <- "../results/person3"
+outDir    <- "../Results/isoform_analysis_results"
 dir.create(outDir, showWarnings = FALSE, recursive = TRUE)
 
 # Files saved by 01_load_data.qmd and the 02_ (DESeq2) scripts.
@@ -223,6 +223,8 @@ runIsoformAnalysis <- function(d) {
 resInVitro <- runIsoformAnalysis(inVitro)
 resInVivo  <- runIsoformAnalysis(inVivo)
 ```
+
+
 
 ### In vitro vs smokers
 
