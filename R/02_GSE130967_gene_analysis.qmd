@@ -50,7 +50,6 @@ dds <- DESeqDataSetFromMatrix(countData = gene_counts_vivo_filt, colData = metad
 #normalize data
 vsd <-  vst(dds, blind = FALSE)
 plotPCA(vsd, intgroup = "smoking") +
-  scale_color_manual(values = c("nonsmoker" = "maroon", "smoker" = "blue4")) +
   labs(title = "PCA: Smokers vs Non-smokers") +
   theme_minimal(base_size = 13)
 ```

@@ -154,17 +154,24 @@ plot(results$log2FoldChange,
      pch = 20,
      col = ifelse(!is.na(results$padj) &
                     results$padj < 0.05 &
-                    results$log2FoldChange > 1, "deeppink4",
+                    results$log2FoldChange > 1, "pink",
                   ifelse(!is.na(results$padj) &
                            results$padj < 0.05 &
-                           results$log2FoldChange < -1, "cadetblue",
-                         "khaki2")),
+                           results$log2FoldChange < -1, "blue",
+                         "gray")),
      xlab = "Log2 Fold Change (CS vs Air)",
      ylab = "-Log10 Adjusted P-value",
      main = "Volcano Plot: CS vs Air")
 
 abline(v = c(-1, 1), lty = 2)
 abline(h = -log10(0.05), lty = 2)
+
+legend("topright",
+       legend = c("Upregulated", "Downregulated", "Not significant"),
+       col = c("pink", "blue", "gray"),
+       pch = 20,
+       bty = "n",
+       cex = 0.8)
 ```
 
 Red - upregulated genes Blue - Significantly downregulated genes
@@ -189,7 +196,7 @@ ggplot(pcaData, aes(
   xlab(paste0("PC1: ", percentVar[1], "% varience"))+
   ylab(paste0("PC2: ", percentVar[2], "% varience"))+
   ggtitle("PCA: Cigarette Smoke vs Air")+
-  theme_classic()
+  theme_minimal()
 
 ```
 
