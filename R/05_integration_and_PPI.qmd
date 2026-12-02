@@ -11,7 +11,7 @@ execute:
 editor: visual
 ---
 
-## Data integration and PPI network analysis
+## Data integration and PPI network analysis  
 
 ### 1. Loading and inspecting data
 
