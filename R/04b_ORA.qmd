@@ -323,3 +323,19 @@ The dot plot compares the enrichment of the 10 most significant GO Biological Pr
 In the in vitro dataset (GSE135188), pathways related to tissue development, biological adhesion and cell-cell signaling showed a relatively large gene overlap and high statistical significance. In contrast, the xenobiotic metabolic process was particularly enriched in the in vivo dataset (GSE130967), showing a substantially higher relative risk and statistical significance. Processes related to lipid metabolism, including arachidonic acid, icosanoid and unsaturated fatty acid metabolism, were also enriched in both datasets.
 
 Overall, these results suggest that cigarette smoke exposure is associated with shared biological responses in vitro and in vivo, particularly involving lipid metabolism and cellular processes. However, differences in enrichment patterns indicate that the in vitro model does not fully reproduce the transcriptional response observed in smokers. These findings highlight both common biological effects of cigarette smoke exposure and differences between the experimental model and the in vivo condition.
+
+**Export results for integration analysis**
+
+```{r}
+write_csv(
+  ora_135188 |>
+    select(pathway, pval, padj, overlap, size),
+  "../Data/04_ora_135188.csv"
+)
+
+write_csv(
+  ora_130967 |>
+    select(pathway, pval, padj, overlap, size),
+  "../Data/04_ora_130967.csv"
+)
+```
