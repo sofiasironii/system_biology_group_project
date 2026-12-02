@@ -11,9 +11,9 @@ execute:
 editor: visual
 ---
 
-## Data integration and PPI network analysis  
+# Data integration and PPI network analysis
 
-### 1. Loading and inspecting data
+## 1. Loading and inspecting data
 
 The complete DESeq2 results from both datasets are loaded for downstream integration. Both analyses account for potential confounding factors: donor identity in the in vitro dataset and sex and age in the in vivo dataset.
 
@@ -58,7 +58,7 @@ The *in vitro* dataset contains 51,646 genes and six DESeq2 result variables. Th
 
 Both datasets contain the statistical information required for downstream integration, including raw p-values, adjusted p-values and log2 fold changes.
 
-### 2. Gene identifier harmonisation and data quality checks
+## 2. Gene identifier harmonisation and data quality checks
 
 Before integrating the two datasets, gene identifiers must be consistent. Duplicated identifiers and missing p-values are investigated to ensure that genes can be correctly matched across the two analyses.
 
@@ -164,7 +164,7 @@ Only 0.2% of the shared genes were excluded, resulting in minimal information lo
 
 The original merged dataframe is retained for DEG comparison, while the filtered dataframe will be used for p-value integration.
 
-### 3. Comparison of differentially expressed genes
+## 3. Comparison of differentially expressed genes
 
 The objective of this section is to investigate whether transcriptional changes observed following cigarette smoke exposure in vitro are also observed in smokers in vivo.
 
@@ -533,7 +533,7 @@ Across the 49,900 genes with valid differential expression statistics in both da
 
 This indicates a modest overall agreement between the transcriptional responses observed in vitro and in vivo. Although shared DEGs showed high directional concordance, the correlation across all genes suggests that the experimental model only partially reproduces the transcriptional response observed in smokers.
 
-### 4. Statistical integration
+## 4. Statistical integration
 
 The objective of this section is to combine statistical evidence from the two datasets and investigate whether integration identifies additional significant genes that were not detected by either individual analysis. Unlike the DEG overlap analysis in Section 3, statistical integration is performed without an additional log2 fold-change threshold, allowing the detection of transcriptional signals with smaller effect sizes.
 
@@ -673,7 +673,7 @@ table(
 sum(jointDiffResAugmented$joint_pval_fisher == 0)
 ```
 
-### 5. Protein–protein interaction network analysis
+## 5. Protein–protein interaction network analysis
 
 The objective is to investigate whether smoking-associated genes from the two datasets encode interacting proteins that form biologically meaningful network modules.
 
@@ -952,7 +952,7 @@ ggraph(g_filt, layout = "fr") +
 
 Applying an internal connectivity cutoff of 0.2 reduced the virtual pulldown network from 2,250 to 2,100 nodes and from 28,069 to 26,341 edges. All 172 seed genes were retained after filtering. The filtered network consists of 72 in vitro-specific seeds, 72 in vivo-specific seeds, 28 shared seeds and 1,928 neighbouring proteins. Network visualisation revealed a densely interconnected central region containing seed genes from both datasets. Due to the complexity of the network, clustering is required to identify individual functional modules and investigate their association with smoking-related transcriptional changes.
 
-### 6. Network clustering
+## 6. Network clustering
 
 The objective of network clustering is to identify communities of interconnected proteins within the filtered PPI network and investigate whether these communities are associated with differential expression in the two datasets.
 
@@ -1219,7 +1219,7 @@ ggplot(plot_df, aes(x = method, y = cluster)) +
 
 The cluster enrichment dot plot shows that Cluster 1 is significantly enriched for in vitro and jointly significant genes, whereas no clusters show significant enrichment for in vivo DEGs alone. Although Cluster 12 has a higher odds ratio in the joint analysis, its enrichment is not statistically significant after multiple-testing correction. Cluster 1 was therefore selected for further functional characterisation.
 
-### 7. Functional interpretation of network clusters
+## 7. Functional interpretation of network clusters
 
 Now that we have identified a statistically relevant network cluster, we need to determine which biological processes its proteins are involved in.
 
@@ -1306,6 +1306,623 @@ The functional characterisation of Cluster 1 revealed three major biological the
 
 However, the GO enrichment analysis characterises the functional composition of the network module rather than directly demonstrating smoke-induced regulation of these biological processes. Moreover, ORA does not provide information about the direction of regulation. Cluster 1 was significantly enriched for in vitro and Fisher-combined significant genes, but not for in vivo genes alone. Therefore, its relevance to smoking-associated transcriptional changes in vivo requires further investigation through comparison with the functional and isoform-level analyses. The network results should be considered exploratory, since the network was constructed using genes selected from the same differential expression analyses.
 
-### 8. Integration with isoform-level and functional results
+## 8. Integration with isoform-level and functional results
 
-### 9. Overall conclusion and limitations
+### **8.1.1 Loading and inspecting the isoform integration data**
+
+```{r}
+iso_dir <- "../Results/isoform_analysis_results"
+
+joint_iso_vitro <- read_csv(
+  file.path(iso_dir, "GSE135188_jointDiffRes.csv")
+)
+
+joint_iso_vivo <- read_csv(
+  file.path(iso_dir, "GSE130967_jointDiffRes.csv")
+)
+```
+
+```{r}
+dim(joint_iso_vitro)
+dim(joint_iso_vivo)
+
+colnames(joint_iso_vitro)
+colnames(joint_iso_vivo)
+
+colSums(is.na(joint_iso_vitro))
+colSums(is.na(joint_iso_vivo))
+
+sum(duplicated(joint_iso_vitro$gene_id))
+sum(duplicated(joint_iso_vivo$gene_id))
+```
+
+#### **8.1.2 Handling missing values**
+
+```{r}
+joint_iso_vitro_valid <- joint_iso_vitro |>
+  filter(
+    is.finite(pvalue_deseq2),
+    is.finite(pvalue_dexseq)
+  )
+
+joint_iso_vivo_valid <- joint_iso_vivo |>
+  filter(
+    is.finite(pvalue_deseq2),
+    is.finite(pvalue_dexseq)
+  )
+
+nrow(joint_iso_vitro_valid)
+nrow(joint_iso_vivo_valid)
+```
+
+The gene-level DESeq2 and DEXSeq results were inspected to ensure consistent data structure and unique gene identifiers. Genes with missing p-values were excluded, resulting in 18,683 genes for the in vitro dataset and 18,056 genes for the in vivo dataset. Both datasets were retained separately for the subsequent integration analysis.
+
+### **8.2.1 Fisher's method**
+
+```{r}
+integrate_isoforms <- function(df) {
+  df |>
+    rowwise() |>
+    mutate(
+      joint_pval_fisher = metap::sumlog(
+        c(pvalue_deseq2, pvalue_dexseq)
+      )$p
+    ) |>
+    ungroup() |>
+    mutate(
+      padj_deseq2 = p.adjust(pvalue_deseq2, method = "BH"),
+      padj_dexseq = p.adjust(pvalue_dexseq, method = "BH"),
+      padj_joint = p.adjust(joint_pval_fisher, method = "BH"),
+
+      sig_deseq2 = padj_deseq2 < 0.05,
+      sig_dexseq = padj_dexseq < 0.05,
+      sig_joint = padj_joint < 0.05
+    )
+}
+```
+
+```{r}
+joint_iso_vitro_augmented <- integrate_isoforms(
+  joint_iso_vitro_valid
+)
+
+joint_iso_vivo_augmented <- integrate_isoforms(
+  joint_iso_vivo_valid
+)
+```
+
+#### **8.2.2 Number of significant genes**
+
+```{r}
+count_significant <- function(df) {
+  c(
+    DESeq2 = sum(df$sig_deseq2),
+    DEXSeq = sum(df$sig_dexseq),
+    Joint = sum(df$sig_joint)
+  )
+}
+
+count_significant(joint_iso_vitro_augmented)
+count_significant(joint_iso_vivo_augmented)
+```
+
+```{r}
+count_unique_joint <- function(df) {
+  sum(
+    df$sig_joint &
+    !df$sig_deseq2 &
+    !df$sig_dexseq
+  )
+}
+
+count_unique_joint(joint_iso_vitro_augmented)
+count_unique_joint(joint_iso_vivo_augmented)
+```
+
+#### **8.2.3 Interpretation of statistical integration**
+
+Statistical integration of DESeq2 and DEXSeq using Fisher's method increased the number of significant genes compared with either analysis alone in both datasets. A total of 356 genes in vitro and 1,198 genes in vivo were uniquely significant after integration. Furthermore, DEXSeq identified substantially more significant genes than DESeq2 in the in vivo dataset. These findings suggest that integrating gene expression and isoform usage provides complementary information about the transcriptional response to cigarette smoke exposure. However, the potential dependence between the two analyses and the use of minimum isoform p-values should be considered when interpreting the integrated results.
+
+### **8.3 Gene-set-level integration**
+
+To investigate whether integrating differential gene expression and differential isoform usage provides additional biological insights, functional class scoring (FCS) was performed separately for DESeq2, DEXSeq and the combined Fisher p-values using GO Biological Process gene sets. Genes were ranked according to their negative log10-transformed p-values, allowing enrichment to be assessed independently of the direction of differential expression.
+
+**Prepare GO Biological Process gene sets**
+
+```{r}
+bp_integration_df <- msigdbr(
+  species = "Homo sapiens",
+  category = "C5",
+  subcategory = "GO:BP"
+)
+
+bp_integration_list <- split(
+  bp_integration_df$ensembl_gene,
+  bp_integration_df$gs_name
+)
+```
+
+**Create ranked gene lists**
+
+```{r}
+create_stats <- function(df, pvalue_col) {
+  stats <- -log10(
+    pmax(df[[pvalue_col]], .Machine$double.xmin)
+  )
+
+  names(stats) <- df$gene_id
+
+  sort(stats, decreasing = TRUE)
+}
+```
+
+**In vitro**
+
+```{r}
+stats_de_vitro <- create_stats(
+  joint_iso_vitro_augmented, "pvalue_deseq2"
+)
+
+stats_dx_vitro <- create_stats(
+  joint_iso_vitro_augmented, "pvalue_dexseq"
+)
+
+stats_joint_vitro <- create_stats(
+  joint_iso_vitro_augmented, "joint_pval_fisher"
+)
+```
+
+**In vivo:**
+
+```{r}
+stats_de_vivo <- create_stats(
+  joint_iso_vivo_augmented, "pvalue_deseq2"
+)
+
+stats_dx_vivo <- create_stats(
+  joint_iso_vivo_augmented, "pvalue_dexseq"
+)
+
+stats_joint_vivo <- create_stats(
+  joint_iso_vivo_augmented, "joint_pval_fisher"
+)
+```
+
+**Run FCS**
+
+```{r}
+set.seed(42)
+
+run_integration_fgsea <- function(stats) {
+  fgseaMultilevel(
+    pathways = bp_integration_list,
+    stats = stats,
+    minSize = 15,
+    maxSize = 500,
+    scoreType = "pos"
+  ) |>
+    arrange(padj)
+}
+```
+
+```{r}
+fgsea_de_vitro <- run_integration_fgsea(stats_de_vitro)
+fgsea_dx_vitro <- run_integration_fgsea(stats_dx_vitro)
+fgsea_joint_vitro <- run_integration_fgsea(stats_joint_vitro)
+
+fgsea_de_vivo <- run_integration_fgsea(stats_de_vivo)
+fgsea_dx_vivo <- run_integration_fgsea(stats_dx_vivo)
+fgsea_joint_vivo <- run_integration_fgsea(stats_joint_vivo)
+```
+
+**Count significant gene sets**
+
+```{r}
+count_sig_pathways <- function(de, dx, joint) {
+  c(
+    DESeq2 = sum(de$padj < 0.05, na.rm = TRUE),
+    DEXSeq = sum(dx$padj < 0.05, na.rm = TRUE),
+    Joint = sum(joint$padj < 0.05, na.rm = TRUE)
+  )
+}
+
+count_sig_pathways(
+  fgsea_de_vitro,
+  fgsea_dx_vitro,
+  fgsea_joint_vitro
+)
+
+count_sig_pathways(
+  fgsea_de_vivo,
+  fgsea_dx_vivo,
+  fgsea_joint_vivo
+)
+```
+
+**Identify uniquely significant pathways**
+
+```{r}
+get_sig_pathways <- function(df) {
+  df |>
+    filter(padj < 0.05) |>
+    pull(pathway) |>
+    unique()
+}
+```
+
+```{r}
+sig_de_vitro <- get_sig_pathways(fgsea_de_vitro)
+sig_dx_vitro <- get_sig_pathways(fgsea_dx_vitro)
+sig_joint_vitro <- get_sig_pathways(fgsea_joint_vitro)
+
+sig_de_vivo <- get_sig_pathways(fgsea_de_vivo)
+sig_dx_vivo <- get_sig_pathways(fgsea_dx_vivo)
+sig_joint_vivo <- get_sig_pathways(fgsea_joint_vivo)
+```
+
+Identify pathways significant after integration but not in either individual analysis.
+
+```{r}
+unique_joint_vitro <- setdiff(
+  sig_joint_vitro,
+  union(sig_de_vitro, sig_dx_vitro)
+)
+
+unique_joint_vivo <- setdiff(
+  sig_joint_vivo,
+  union(sig_de_vivo, sig_dx_vivo)
+)
+
+length(unique_joint_vitro)
+length(unique_joint_vivo)
+```
+
+**Inspect their biological functions**
+
+```{r}
+fgsea_joint_vitro |>
+  filter(pathway %in% unique_joint_vitro) |>
+  select(pathway, NES, padj, size) |>
+  arrange(padj) |>
+  head(10)
+```
+
+```{r}
+fgsea_joint_vivo |>
+  filter(pathway %in% unique_joint_vivo) |>
+  select(pathway, NES, padj, size) |>
+  arrange(padj) |>
+  head(10)
+```
+
+**Compare the uniquely significant pathways between datasets**
+
+```{r}
+shared_unique_joint <- intersect(
+  unique_joint_vitro,
+  unique_joint_vivo
+)
+
+length(shared_unique_joint)
+shared_unique_joint
+```
+
+```{r}
+bind_rows(
+  fgsea_joint_vitro |>
+    mutate(dataset = "In vitro"),
+
+  fgsea_joint_vivo |>
+    mutate(dataset = "In vivo")
+) |>
+  filter(pathway %in% shared_unique_joint) |>
+  select(dataset, pathway, NES, padj, size)
+```
+
+In contrast to the gene-level analysis, integration did not increase the total number of significantly enriched biological processes compared with the most productive individual analysis. In vitro, 661, 180 and 660 pathways were significant for DESeq2, DEXSeq and the integrated analysis, respectively. In vivo, the corresponding numbers were 119, 163 and 120.
+
+Nevertheless, integration identified 120 uniquely significant pathways in vitro and 17 in vivo. The top uniquely significant pathways in vitro were mainly associated with intracellular transport, cellular signalling and immune regulation, whereas the in vivo results highlighted oxidative stress, inflammatory responses and metabolism.
+
+One biological process, positive regulation of intracellular protein transport, was uniquely significant after integration in both datasets, with an NES of approximately 1.37 and adjusted p-values of 0.00879 and 0.0441 in vitro and in vivo, respectively.
+
+These findings suggest that integrating differential gene expression and differential isoform usage provides complementary functional information beyond either individual analysis. However, because the FCS analysis was non-directional, the results do not indicate whether these biological processes are upregulated or downregulated.
+
+### **8.4 Comparison with functional enrichment results**
+
+To further evaluate the additional biological information provided by statistical integration, the uniquely significant pathways were compared with the results from the directional GSEA and overrepresentation analysis (ORA) performed on both datasets.
+
+```{r}
+file.exists("../Data/04_fgsea_135188.csv")
+file.exists("../Data/04_fgsea_130967.csv")
+```
+
+```{r}
+gsea_person4_vitro <- read_csv(
+  "../Data/04_fgsea_135188.csv"
+)
+
+gsea_person4_vivo <- read_csv(
+  "../Data/04_fgsea_130967.csv"
+)
+```
+
+```{r}
+dim(gsea_person4_vitro)
+dim(gsea_person4_vivo)
+
+colnames(gsea_person4_vitro)
+colnames(gsea_person4_vivo)
+```
+
+**Compare uniquely significant pathways with directional GSEA**
+
+```{r}
+gsea_sig_vitro <- get_sig_pathways(gsea_person4_vitro)
+gsea_sig_vivo <- get_sig_pathways(gsea_person4_vivo)
+
+length(gsea_sig_vitro)
+length(gsea_sig_vivo)
+```
+
+```{r}
+overlap_gsea_vitro <- intersect(
+  unique_joint_vitro,
+  gsea_sig_vitro
+)
+
+overlap_gsea_vivo <- intersect(
+  unique_joint_vivo,
+  gsea_sig_vivo
+)
+
+length(overlap_gsea_vitro)
+length(overlap_gsea_vivo)
+```
+
+```{r}
+additional_vitro <- setdiff(
+  unique_joint_vitro,
+  gsea_sig_vitro
+)
+
+additional_vivo <- setdiff(
+  unique_joint_vivo,
+  gsea_sig_vivo
+)
+
+length(additional_vitro)
+length(additional_vivo)
+```
+
+**Investigate the shared intracellular protein transport pathway**
+
+```{r}
+bind_rows(
+  gsea_person4_vitro |>
+    mutate(dataset = "In vitro"),
+
+  gsea_person4_vivo |>
+    mutate(dataset = "In vivo")
+) |>
+  filter(pathway %in% shared_unique_joint) |>
+  select(dataset, pathway, NES, padj, size)
+```
+
+Comparison with directional GSEA showed that 102 of the 120 uniquely significant integrated pathways in vitro and 11 of the 17 pathways in vivo were also significantly enriched in the directional analysis. Consequently, 18 pathways in vitro and six in vivo were not identified as significant by directional GSEA.
+
+Positive regulation of intracellular protein transport was significantly enriched in the directional GSEA of both datasets, with positive NES values of 2.34 and 2.06 in vitro and in vivo, respectively. This supports the relevance of intracellular protein transport to the cigarette smoke response.
+
+Although statistical integration provides complementary functional information, differences between the results may also arise from differences in gene universes and ranking methods, rather than exclusively from the inclusion of isoform-level information.
+
+```{r}
+fgsea_joint_vitro |>
+  filter(pathway %in% additional_vitro) |>
+  select(pathway, NES, padj) |>
+  arrange(padj) |>
+  as_tibble() |>
+  print(n = Inf, width = Inf)
+
+fgsea_joint_vivo |>
+  filter(pathway %in% additional_vivo) |>
+  select(pathway, NES, padj) |>
+  arrange(padj) |>
+  as_tibble() |>
+  print(n = Inf, width = Inf)
+```
+
+The additional pathways identified in vitro were primarily associated with immune regulation, cellular signalling, metabolism and tissue remodelling. In vivo, the additional pathways were associated with smooth muscle development and migration, the epoxygenase P450 pathway, energy metabolism and protein degradation.
+
+These findings suggest that integrating gene expression and isoform usage may provide additional insights into cellular regulation and tissue remodelling in response to cigarette smoke exposure. However, several pathways had adjusted p-values close to the significance threshold, and the differences in ranking methods and gene universes should be considered when interpreting these results.
+
+**Comparison with ORA**
+
+```{r}
+ora_person4_vitro <- read_csv(
+  "../Data/04_ora_135188.csv"
+)
+
+ora_person4_vivo <- read_csv(
+  "../Data/04_ora_130967.csv"
+)
+```
+
+**Extract significant pathways**
+
+```{r}
+ora_sig_vitro <- get_sig_pathways(ora_person4_vitro)
+ora_sig_vivo <- get_sig_pathways(ora_person4_vivo)
+
+length(ora_sig_vitro)
+length(ora_sig_vivo)
+```
+
+**Compare uniquely significant integrated pathways with ORA**
+
+```{r}
+overlap_ora_vitro <- intersect(
+  unique_joint_vitro,
+  ora_sig_vitro
+)
+
+overlap_ora_vivo <- intersect(
+  unique_joint_vivo,
+  ora_sig_vivo
+)
+
+length(overlap_ora_vitro)
+length(overlap_ora_vivo)
+```
+
+**Identify pathways not significant in either GSEA or ORA**
+
+```{r}
+additional_final_vitro <- setdiff(
+  additional_vitro,
+  ora_sig_vitro
+)
+
+additional_final_vivo <- setdiff(
+  additional_vivo,
+  ora_sig_vivo
+)
+
+length(additional_final_vitro)
+length(additional_final_vivo)
+```
+
+**Inspect the remaining pathways**
+
+```{r}
+additional_final_vitro
+additional_final_vivo
+```
+
+Comparison with ORA showed that six of the uniquely significant integrated pathways in vitro and one in vivo were also significant in the ORA results. After excluding pathways significant in either directional GSEA or ORA, 15 pathways remained in vitro and six in vivo.
+
+The remaining pathways were associated with immune regulation, cellular signalling and tissue remodelling in vitro, whereas the in vivo results highlighted smooth muscle development and migration, metabolism and protein degradation. Tissue remodelling therefore emerged as a common biological theme across the two datasets, despite differences in the specific enriched pathways.
+
+These results suggest that integrating differential gene expression and differential isoform usage may provide complementary biological insights beyond the individual analyses. However, differences in ranking methods, gene universes and statistical approaches should be considered when interpreting these findings.
+
+### **8.5 Integration with PPI network results**
+
+To investigate whether the additional biological processes identified through statistical integration are represented in the PPI network, the integrated functional results were compared with the significantly enriched GO biological processes of Cluster 1.
+
+```{r}
+cluster1_sig_pathways <- BP_sig |>
+  pull(pathway) |>
+  unique()
+
+length(cluster1_sig_pathways)
+```
+
+```{r}
+cluster1_overlap_vitro <- intersect(
+  additional_final_vitro,
+  cluster1_sig_pathways
+)
+
+cluster1_overlap_vivo <- intersect(
+  additional_final_vivo,
+  cluster1_sig_pathways
+)
+
+length(cluster1_overlap_vitro)
+length(cluster1_overlap_vivo)
+
+cluster1_overlap_vitro
+cluster1_overlap_vivo
+```
+
+**Check the shared intracellular protein transport pathway**
+
+```{r}
+BP_sig |>
+  filter(pathway %in% shared_unique_joint) |>
+  select(pathway, padj, overlap, size)
+```
+
+Three of the 15 additional integrated pathways in vitro and two of the six additional pathways in vivo were also significantly enriched in PPI Cluster 1. These pathways were associated with cellular signalling, immune regulation, smooth muscle cell migration and protein degradation.
+
+Furthermore, positive regulation of intracellular protein transport was significantly enriched in Cluster 1 (adjusted p-value = 0.00249), with 31 of the 40 annotated proteins in the network enrichment background represented in the cluster.
+
+The agreement between statistical integration, directional GSEA and network-based functional enrichment highlights intracellular protein transport as a potentially relevant shared biological process in the response to cigarette smoke exposure.
+
+**Enrichment of DEXSeq genes in Cluster 1**
+
+```{r}
+test_isoform_enrichment <- function(df) {
+  eligible <- clusters_df |>
+    inner_join(
+      df |> select(gene_id, sig_dexseq),
+      by = "gene_id"
+    )
+
+  contingency <- table(
+    Cluster1 = eligible$cluster == 1,
+    DEXSeq = eligible$sig_dexseq
+  )
+
+  print(contingency)
+
+  fisher.test(
+    contingency,
+    alternative = "greater"
+  )
+}
+```
+
+```{r}
+test_isoform_enrichment(joint_iso_vitro_augmented)
+
+test_isoform_enrichment(joint_iso_vivo_augmented)
+```
+
+```{r}
+p.adjust(
+  c(
+    "In vitro" = 0.0002676,
+    "In vivo" = 0.03628
+  ),
+  method = "BH"
+)
+```
+
+Fisher's exact tests showed that genes with significant differential isoform usage were overrepresented in Cluster 1 in both the in vitro (odds ratio = 1.47, adjusted p-value = 0.000535) and in vivo datasets (odds ratio = 1.21, adjusted p-value = 0.0363).
+
+These results suggest that the functional module identified through the gene expression-based PPI network is also associated with differential isoform usage. The enrichment was more pronounced in vitro, although both datasets showed evidence of an association between the network module and isoform-level changes.
+
+Since the network was constructed using gene expression results from the same datasets, this represents complementary evidence rather than independent validation.
+
+## 9. Overall conclusion and limitations
+
+The integration of the in vitro and in vivo datasets revealed a shared transcriptional response to cigarette smoke exposure, although differences between the experimental systems were also observed.
+
+Among the 177 shared differentially expressed genes, 164 (92.7%) showed concordant expression changes. However, the overall Spearman correlation of 0.325 indicated only modest agreement across the common gene universe, suggesting that the in vitro model partially reproduces the transcriptional response observed in vivo.
+
+The PPI network analysis identified a functional module (Cluster 1) associated with cellular signalling, protein phosphorylation and cell migration. Cluster 1 was significantly enriched for in vitro and Fisher-combined significant genes, whereas no network clusters were significantly enriched for in vivo differentially expressed genes alone. Cross-dataset statistical integration strengthened the evidence for the biological relevance of Cluster 1 but did not identify additional significantly enriched clusters.
+
+Statistical integration of differential gene expression and differential isoform usage identified 356 additional significant genes in vitro and 1,198 in vivo that were not significant in either individual analysis.
+
+At the functional level, 15 pathways in vitro and six in vivo were significant after integration but were not identified as significant by the individual non-directional FCS, directional GSEA or ORA analyses. These pathways highlighted immune regulation, cellular signalling, metabolism and tissue remodelling, suggesting that statistical integration may provide complementary biological insights.
+
+Positive regulation of intracellular protein transport emerged as a shared biological process identified through statistical integration, directional GSEA and PPI network enrichment. Furthermore, genes with significant differential isoform usage were enriched in Cluster 1 in both datasets, providing a connection between gene expression-based network analysis and isoform-level changes.
+
+Overall, these findings highlight the value of combining gene-level, isoform-level, functional and network-based analyses to obtain a more comprehensive understanding of the molecular response to cigarette smoke exposure. Although the in vitro model captures important aspects of the in vivo response, it does not fully reproduce its biological complexity. The integrated findings provide complementary evidence and identify potential biological processes for further investigation and experimental validation.
+
+**Limitations**
+
+Several limitations should be considered when interpreting these results.
+
+-   Differences in experimental design, exposure conditions and biological variability may contribute to differences between the in vitro and in vivo datasets.
+
+-   Fisher's method assumes independent p-values under the null hypothesis. However, DESeq2 and DEXSeq were performed on the same RNA-seq samples, meaning that their statistical evidence may be dependent. Furthermore, selecting the minimum isoform p-value per gene may favour genes with more tested isoforms.
+
+-   Fisher integration across datasets does not necessarily establish that a gene is differentially expressed in both datasets or regulated in the same direction.
+
+-   Differences in gene universes, ranking methods and significance thresholds limit direct comparisons between FCS, directional GSEA and ORA. Non-directional FCS does not provide information about the direction of biological regulation.
+
+-   The PPI network represents previously documented protein interactions rather than interactions experimentally measured under cigarette smoke exposure. Network selection, clustering parameters and database coverage may influence the identified modules.
+
+-   The agreement between the different analytical approaches provides complementary evidence but does not constitute independent experimental validation.
+
+Future studies could investigate the functional consequences of specific isoform switches and experimentally validate the identified biological processes and protein interactions.
