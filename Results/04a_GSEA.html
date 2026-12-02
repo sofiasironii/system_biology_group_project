@@ -383,11 +383,11 @@ The order of those tied genes will be arbitrary, which may produce unexpected re
 <div class="sourceCode cell-code" id="cb59"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Significant pathways</span></span>
 <span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(fgsea_135188<span class="sc">$</span>padj <span class="sc">&lt;</span> <span class="fl">0.05</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 2546</code></pre>
+<pre><code>[1] 2559</code></pre>
 </div>
 <div class="sourceCode cell-code" id="cb61"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(fgsea_130967<span class="sc">$</span>padj <span class="sc">&lt;</span> <span class="fl">0.05</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1778</code></pre>
+<pre><code>[1] 1784</code></pre>
 </div>
 </div>
 <p>A total of 2,545 GO Biological Process pathways were significantly enriched in GSE135188, compared with 1,685 in GSE130967, using an adjusted p-value threshold of 0.05. These results provide the basis for identifying biological processes shared between in vitro cigarette smoke exposure and in vivo smoking.</p>
@@ -410,21 +410,21 @@ The order of those tied genes will be arbitrary, which may produce unexpected re
  5: GOBP_PROTEASOME_MEDIATED_UBIQUITIN_DEPENDENT_PROTEIN_CATABOLIC_PROCESS
  6:                                           GOBP_GOLGI_VESICLE_TRANSPORT
  7:                GOBP_ESTABLISHMENT_OF_PROTEIN_LOCALIZATION_TO_ORGANELLE
- 8:                                              GOBP_CELLULAR_RESPIRATION
- 9:                                            GOBP_RRNA_METABOLIC_PROCESS
+ 8:                                            GOBP_RRNA_METABOLIC_PROCESS
+ 9:                                              GOBP_CELLULAR_RESPIRATION
 10:                                               GOBP_AEROBIC_RESPIRATION
          NES         pval         padj  size
        &lt;num&gt;        &lt;num&gt;        &lt;num&gt; &lt;int&gt;
- 1: 2.927620 1.000000e-50 1.462000e-47   343
- 2: 2.809011 1.000000e-50 1.462000e-47   496
- 3: 2.993761 1.000000e-50 1.462000e-47   331
- 4: 2.798451 1.851145e-50 2.029780e-47   425
- 5: 2.730389 2.494284e-48 2.187986e-45   455
- 6: 2.904165 4.183272e-48 3.057972e-45   331
- 7: 2.696911 1.370196e-46 8.585257e-44   461
- 8: 2.957653 1.098587e-43 6.023001e-41   245
- 9: 2.873761 1.087395e-42 5.299236e-40   287
-10: 2.992993 1.633807e-40 7.165875e-38   200</code></pre>
+ 1: 2.928917 1.000000e-50 1.462000e-47   343
+ 2: 2.833084 1.000000e-50 1.462000e-47   496
+ 3: 2.976838 1.000000e-50 1.462000e-47   331
+ 4: 2.807708 3.005984e-50 3.296062e-47   425
+ 5: 2.748861 1.472320e-48 1.291519e-45   455
+ 6: 2.887749 3.285764e-47 2.401894e-44   331
+ 7: 2.716339 4.707143e-47 2.949361e-44   461
+ 8: 2.881785 3.575654e-43 1.960352e-40   287
+ 9: 2.951150 1.360527e-42 6.630300e-40   245
+10: 2.988084 2.146670e-40 9.415294e-38   200</code></pre>
 </div>
 <div class="sourceCode cell-code" id="cb65"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Top 10 pathways - GSE130967</span></span>
 <span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a>fgsea_130967 <span class="sc">|&gt;</span> </span>
@@ -436,34 +436,34 @@ The order of those tied genes will be arbitrary, which may produce unexpected re
                                                                     &lt;char&gt;
  1:                                           GOBP_GOLGI_VESICLE_TRANSPORT
  2:                                              GOBP_CELLULAR_RESPIRATION
- 3:                                      GOBP_RESPONSE_TO_OXIDATIVE_STRESS
- 4: GOBP_PROTEASOME_MEDIATED_UBIQUITIN_DEPENDENT_PROTEIN_CATABOLIC_PROCESS
+ 3: GOBP_PROTEASOME_MEDIATED_UBIQUITIN_DEPENDENT_PROTEIN_CATABOLIC_PROCESS
+ 4:                                      GOBP_RESPONSE_TO_OXIDATIVE_STRESS
  5:               GOBP_ENERGY_DERIVATION_BY_OXIDATION_OF_ORGANIC_COMPOUNDS
- 6:                                                 GOBP_PROTEIN_TARGETING
- 7:                                               GOBP_RIBOSOME_BIOGENESIS
- 8:                                               GOBP_AEROBIC_RESPIRATION
- 9:                 GOBP_ESTABLISHMENT_OF_PROTEIN_LOCALIZATION_TO_MEMBRANE
-10:                GOBP_ESTABLISHMENT_OF_PROTEIN_LOCALIZATION_TO_ORGANELLE
+ 6:                                               GOBP_AEROBIC_RESPIRATION
+ 7:                                                 GOBP_PROTEIN_TARGETING
+ 8:                GOBP_ESTABLISHMENT_OF_PROTEIN_LOCALIZATION_TO_ORGANELLE
+ 9:                                               GOBP_RIBOSOME_BIOGENESIS
+10:                 GOBP_ESTABLISHMENT_OF_PROTEIN_LOCALIZATION_TO_MEMBRANE
          NES         pval         padj  size
        &lt;num&gt;        &lt;num&gt;        &lt;num&gt; &lt;int&gt;
- 1: 2.494019 7.546500e-29 3.331025e-25   331
- 2: 2.582868 1.198149e-27 2.644315e-24   258
- 3: 2.282960 1.314431e-26 1.933966e-23   477
- 4: 2.299751 8.636537e-26 9.530418e-23   456
- 5: 2.398377 3.715824e-25 3.280330e-22   352
- 6: 2.388721 4.845424e-25 3.564617e-22   342
- 7: 2.383850 8.939119e-25 5.636753e-22   330
- 8: 2.570796 8.189214e-24 4.518399e-21   212
- 9: 2.442670 9.238624e-24 4.531032e-21   281
-10: 2.218237 1.072029e-22 4.731934e-20   466</code></pre>
+ 1: 2.473611 1.152937e-28 5.089063e-25   331
+ 2: 2.559864 1.322169e-27 2.918028e-24   258
+ 3: 2.293103 2.315745e-26 3.314886e-23   456
+ 4: 2.271051 3.003974e-26 3.314886e-23   477
+ 5: 2.371551 1.674781e-25 1.478497e-22   352
+ 6: 2.557386 7.784867e-25 5.727067e-22   212
+ 7: 2.361573 1.559614e-24 9.834480e-22   342
+ 8: 2.215939 7.268112e-24 3.564605e-21   466
+ 9: 2.363703 6.499012e-24 3.564605e-21   330
+10: 2.415921 2.215800e-23 9.780542e-21   281</code></pre>
 </div>
 </div>
 <p>By looking at the 2 tables, several pathways are shared between the in vitro (GSE135188) and in vivo (GSE130967) analyses, including cellular respiration, Golgi vesicle transport, ribosome biogenesis, proteasome-mediated protein catabolism, and protein localization to organelles.</p>
 <p>These shared pathways suggest that cigarette smoke exposure in vitro and smoking in vivo are associated with overlapping changes in cellular processes, particularly energy metabolism, protein synthesis and degradation, and intracellular protein transport. However, the two datasets also showed differences in their top enriched pathways, potentially reflecting differences between the experimental in vitro model and the biological complexity of human airway tissue.</p>
 </section>
-<section id="find-the-most-significantly-shared-enriched-pathway" class="level2">
-<h2 class="anchored" data-anchor-id="find-the-most-significantly-shared-enriched-pathway">Find the most significantly shared enriched pathway</h2>
-<p>First, significantly enriched pathways were extracted from both GSEA analyses using an adjusted p-value threshold of 0.05. The <code>intersect()</code> function was then used to identify pathways that were significantly enriched in both datasets, resulting in 1,485 shared pathways.</p>
+<section id="find-the-most-significantly-shared-enriched-pathway-with-concordant-nes" class="level2">
+<h2 class="anchored" data-anchor-id="find-the-most-significantly-shared-enriched-pathway-with-concordant-nes">Find the most significantly shared enriched pathway with concordant NES</h2>
+<p>First, significantly enriched pathways were extracted from both GSEA analyses using an adjusted p-value threshold of 0.05.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb67"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Extract significant pathways from both gsea</span></span>
 <span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a>sig_135188 <span class="ot">&lt;-</span> fgsea_135188 <span class="sc">|&gt;</span> </span>
@@ -493,7 +493,7 @@ The order of those tied genes will be arbitrary, which may produce unexpected re
 <div class="cell-output cell-output-stdout">
 <pre><code>
    Negative in both Opposite directions    Positive in both 
-                  2                   5                1539 </code></pre>
+                  1                   5                1556 </code></pre>
 </div>
 <div class="sourceCode cell-code" id="cb69"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Select the most significant shared pathway with the same NES</span></span>
 <span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a>top_common <span class="ot">&lt;-</span> common_pathways_comparison <span class="sc">|&gt;</span></span>
@@ -518,9 +518,9 @@ The order of those tied genes will be arbitrary, which may produce unexpected re
 <span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(pathway <span class="sc">==</span> <span class="st">"GOBP_MACROAUTOPHAGY"</span>) <span class="sc">|&gt;</span></span>
 <span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(pathway, NES, pval, padj)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>               pathway     NES  pval      padj
-                &lt;char&gt;   &lt;num&gt; &lt;num&gt;     &lt;num&gt;
-1: GOBP_MACROAUTOPHAGY 2.92762 1e-50 1.462e-47</code></pre>
+<pre><code>               pathway      NES  pval      padj
+                &lt;char&gt;    &lt;num&gt; &lt;num&gt;     &lt;num&gt;
+1: GOBP_MACROAUTOPHAGY 2.928917 1e-50 1.462e-47</code></pre>
 </div>
 <div class="sourceCode cell-code" id="cb73"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a>sig_130967 <span class="sc">|&gt;</span></span>
 <span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(pathway <span class="sc">==</span> <span class="st">"GOBP_MACROAUTOPHAGY"</span>) <span class="sc">|&gt;</span></span>
@@ -528,7 +528,7 @@ The order of those tied genes will be arbitrary, which may produce unexpected re
 <div class="cell-output cell-output-stdout">
 <pre><code>               pathway      NES         pval         padj
                 &lt;char&gt;    &lt;num&gt;        &lt;num&gt;        &lt;num&gt;
-1: GOBP_MACROAUTOPHAGY 2.289677 4.962549e-21 1.684976e-18</code></pre>
+1: GOBP_MACROAUTOPHAGY 2.263919 4.721097e-21 1.602994e-18</code></pre>
 </div>
 </div>
 <p>The GO Biological Process pathway <strong>GOBP_MACROAUTOPHAGY</strong> was significantly enriched in both datasets. The DESeq2 contrasts were consistent in terms of direction: CS versus Air in the in vitro dataset (GSE135188) and Smokers versus Non-smokers in the in vivo dataset (GSE130967). Therefore, positive Wald statistics correspond to cigarette smoke exposure in both analyses.</p>

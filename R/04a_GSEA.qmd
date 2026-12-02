@@ -204,9 +204,9 @@ By looking at the 2 tables, several pathways are shared between the in vitro (GS
 
 These shared pathways suggest that cigarette smoke exposure in vitro and smoking in vivo are associated with overlapping changes in cellular processes, particularly energy metabolism, protein synthesis and degradation, and intracellular protein transport. However, the two datasets also showed differences in their top enriched pathways, potentially reflecting differences between the experimental in vitro model and the biological complexity of human airway tissue.
 
-## Find the most significantly shared enriched pathway
+## Find the most significantly shared enriched pathway with concordant NES
 
-First, significantly enriched pathways were extracted from both GSEA analyses using an adjusted p-value threshold of 0.05. The `intersect()` function was then used to identify pathways that were significantly enriched in both datasets, resulting in 1,485 shared pathways.
+First, significantly enriched pathways were extracted from both GSEA analyses using an adjusted p-value threshold of 0.05.
 
 ```{r}
 # Extract significant pathways from both gsea
